@@ -1,0 +1,10 @@
+.frame {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding: var(--space-lg);
+}
+
+.title {
+  font-size: var(--font-size-xl);
+}
