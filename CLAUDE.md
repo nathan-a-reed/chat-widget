@@ -49,7 +49,7 @@ Each project installs and runs on its own. Format, lint, type check, and tests m
 | Command | Does |
 |---|---|
 | `cd widget && npm ci` | Install the widget |
-| `cd widget && npm run dev` | Dev server; the frame is at `http://localhost:5173/frame.html` |
+| `cd widget && npm run dev` | Dev server; the frame is at `http://localhost:5173/frame.html` and talks to the mock agent (`?scenario=<name>` picks a scenario) |
 | `cd widget && npm run format:check && npm run lint && npm run typecheck` | Prettier, ESLint, TypeScript |
 | `cd widget && npm test` | Vitest |
 | `cd widget && npm run build` | Production build into `widget/dist/` |
@@ -68,6 +68,9 @@ The design lives on the Confluence page [Chat widget design](https://nathan-a-re
 
 ```
 widget/             Loader script and conversation frame (React, Vite)
+widget/src/features/conversation/  Conversation states, session, audio worklets, UI
+widget/src/styles/  Design tokens and base styles copied from portfolio-site
+widget/src/i18n/    Every string the frame shows, by locale
 widget/mock-agent/  Local agent that speaks the protocol, for development and tests
 agent/              AgentCore Runtime container (Python)
 protocol/           JSON Schema for the WebSocket messages, shared examples, protocol notes
@@ -86,25 +89,30 @@ Rules:
 - `protocol/conversation.schema.json` is the contract between widget and agent ([ADR 0003](docs/adr/0003-protocol-schema-validation.md)). Change the schema, `protocol/examples.json`, `widget/src/protocol/messages.ts`, and `agent/src/chat_agent/protocol.py` together.
 - The browser validates messages only with code generated at build time by `widget/protocol-validators.ts`; never compile schemas at runtime in the frame, since the CSP forbids `unsafe-eval`.
 - The agent reads the schema from `protocol/` beside `agent/`, so its container image must keep that layout.
+- `ConversationSession` creates the conversation's audio synchronously in the Start click, before any `await`, because iOS only starts audio created during a user gesture. Keep it that way.
+- Audio worklets are separate files loaded by URL: the build never inlines them as `data:` URLs, which the CSP blocks.
+- `widget/src/styles/tokens/` and `base/` are unchanged copies from `portfolio-site`; change them there and copy again until CHAT-27 extracts a shared package.
+- UI strings live in `widget/src/i18n/messages.ts`, never inline in components.
 - The mock agent is in `widget/` rather than `tools/` because it is TypeScript that reuses the widget's protocol code and only the widget's tests use it.
 
 ## Conventions
 
 - Commit scopes: `widget`, `agent`, `functions`, `protocol`, `infra`, `ci`, `docs`
-- Follow these examples: `infra/lib/config.ts` for typed configuration, `infra/test/chat-widget-app.test.ts` for stack assertions, `widget/mock-agent/server.test.ts` for tests against the mock agent
+- Follow these examples: `infra/lib/config.ts` for typed configuration, `infra/test/chat-widget-app.test.ts` for stack assertions, `widget/mock-agent/server.test.ts` for tests against the mock agent, `widget/src/features/conversation/Conversation.test.tsx` for component tests
 - Avoid: `fromLookup` methods, hardcoded physical names, alpha CDK modules, logging transcript text
 
 ## Testing
 
 - Location and naming: `widget/src/**/*.test.ts(x)`, `widget/mock-agent/*.test.ts`, `agent/tests/**/test_*.py`, `infra/test/**/*.test.ts`
 - Contract: both sides run every example in `protocol/examples.json` through their validator; widget tests that need an agent start `startMockAgent` in-process on port 0
+- Widget tests run in Node; component tests opt into jsdom with `// @vitest-environment jsdom` and use the `ws` client, since jsdom's WebSocket fails under Vitest. `FakeAudio` stands in for the browser audio
 - Requirements: as defined in `docs/standards/engineering.md` and `docs/standards/frontend.md`
 - External services: no test calls AWS or Nova Sonic; the agent is tested through fakes at the model stream boundary
 - Known flaky tests: None.
 
 ## Configuration and secrets
 
-- No local variables yet. They will be documented in `.env.example`. Never commit `.env`.
+- `widget/.env.example` documents local variables: `VITE_AGENT_URL`, the agent `npm run dev` talks to. Copy it to `widget/.env.local`. Never commit `.env` files.
 - Synthesis reads `TEST_ACCOUNT_ID` and `PROD_ACCOUNT_ID`. CI uses example values.
 
 ## Pull requests
