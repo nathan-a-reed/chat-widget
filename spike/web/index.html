@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Voice spike</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Voice spike</h1>
+      <p class="note">
+        Throwaway test page for CHAT-6 and CHAT-7. Use headphones so the agent's voice does not
+        reach the microphone.
+      </p>
+
+      <form id="settings">
+        <label>
+          Model
+          <select id="model">
+            <option value="amazon.nova-2-sonic-v1:0">Nova 2 Sonic</option>
+            <option value="amazon.nova-2-5-sonic">Nova 2.5 Sonic</option>
+          </select>
+        </label>
+        <label>
+          Voice
+          <input id="voice" value="matthew" autocomplete="off" />
+        </label>
+        <label>
+          Audio frames
+          <select id="audio-mode">
+            <option value="binary">Binary</option>
+            <option value="json">JSON with base64</option>
+          </select>
+        </label>
+      </form>
+
+      <div class="controls">
+        <button id="start" type="button">Start conversation</button>
+        <button id="end" type="button" disabled>End</button>
+      </div>
+
+      <p id="status" role="status">Idle</p>
+
+      <section aria-labelledby="latency-heading">
+        <h2 id="latency-heading">Reply latency</h2>
+        <p class="note">
+          From the end of your speech to the first reply audio. "Received" includes the network;
+          "audible" adds playback start. "Agent" is measured inside AgentCore.
+        </p>
+        <table>
+          <thead>
+            <tr><th>Turn</th><th>Received (s)</th><th>Audible (s)</th><th>Agent (s)</th></tr>
+          </thead>
+          <tbody id="latency"></tbody>
+        </table>
+      </section>
+
+      <section aria-labelledby="transcript-heading">
+        <h2 id="transcript-heading">Transcript</h2>
+        <ol id="transcript" aria-live="polite"></ol>
+      </section>
+
+      <section aria-labelledby="usage-heading">
+        <h2 id="usage-heading">Usage and summary</h2>
+        <p id="usage">No usage yet.</p>
+        <pre id="summary"></pre>
+        <button id="copy" type="button" disabled>Copy summary JSON</button>
+      </section>
+    </main>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

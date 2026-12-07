@@ -1,0 +1,28 @@
+{
+  "name": "chat-widget-spike-infra",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Throwaway spike stack: the voice agent on AgentCore Runtime in the test account",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "synth": "cdk synth --quiet",
+    "cdk": "cdk"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "2.278.0",
+    "cdk-nag": "3.1.0",
+    "constructs": "10.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "aws-cdk": "2.1149.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

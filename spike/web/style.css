@@ -1,0 +1,61 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+main {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+form,
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-block: 1rem;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+button,
+select,
+input {
+  font: inherit;
+  padding: 0.5rem 0.75rem;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.25rem 0.75rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  text-align: left;
+}
+
+pre {
+  overflow-x: auto;
+  font-size: 0.8rem;
+}
+
+.note {
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.user {
+  font-weight: 600;
+}
+
+.speculative {
+  opacity: 0.6;
+}
