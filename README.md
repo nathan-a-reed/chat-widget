@@ -1,0 +1,96 @@
+# chat-widget
+
+An embeddable voice chat widget. One script tag on a site opens a conversation with a voice agent; the first agent guides visitors of `nathanreed.dev`.
+
+**Status:** repository scaffold. Nothing is deployed yet; there is no live link. The design is on the Confluence page [Chat widget design](https://nathan-a-reed.atlassian.net/wiki/spaces/ENG/pages/4751362), and work is tracked in Jira project `CHAT`.
+
+## Standards
+
+Work in this repository follows [CONTRIBUTING.md](CONTRIBUTING.md) and the shared standards in [`docs/standards/`](docs/standards), synced from [engineering-standards](https://github.com/nathan-a-reed/engineering-standards). Shared AWS accounts, deployment roles, and DNS come from [aws-foundation](https://github.com/nathan-a-reed/aws-foundation).
+
+## Architecture
+
+A loader script on the host page opens an iframe on `chat.nathanreed.dev`. The frame asks the Session API for a session, which checks a bot token and charges the usage ledger before returning a short-lived presigned WebSocket URL. The frame then streams audio straight to the agent on Amazon Bedrock AgentCore Runtime, which talks to Amazon Nova Sonic.
+
+```mermaid
+flowchart LR
+  host["Host page<br/>loader.js"] --> frame["Widget frame<br/>React"]
+  frame -- "session request" --> api["Session API<br/>API Gateway + Lambda"]
+  api -- "charge budget" --> ledger["Usage ledger<br/>DynamoDB"]
+  frame -- "presigned WebSocket" --> agent["Voice agent<br/>AgentCore Runtime"]
+  agent <--> sonic["Amazon Nova Sonic"]
+  agent -- "meter usage" --> ledger
+  agent --> transcripts["Transcripts<br/>DynamoDB, KMS"]
+```
+
+| Stack | Contains |
+|---|---|
+| `ChatWidget-<Stage>-Data` | Ledger and transcript tables, KMS key, config bucket. Retained and termination-protected in prod. |
+| `ChatWidget-<Stage>-App` | Widget hosting, Session API, agent runtime, dashboard and alarms, kill switch |
+
+Both stacks are empty in the scaffold; resources arrive with CHAT-10.
+
+```
+widget/      Loader script and conversation frame (React, Vite)
+agent/       AgentCore Runtime container (Python)
+infra/       CDK app
+docs/adr/    Architecture decision records
+docs/standards/  Synced from engineering-standards
+```
+
+## Key decisions
+
+- **Decisions are recorded as ADRs** in [`docs/adr/`](docs/adr), starting with [0001](docs/adr/0001-record-architecture-decisions.md). The design page lists the records the MVP still needs.
+- **The widget frame uses React and Vite** ([ADR 0002](docs/adr/0002-widget-frame-with-react-and-vite.md)); the loader stays plain TypeScript.
+
+## Local development
+
+Prerequisites: Node.js 24 (`.nvmrc`), [uv](https://docs.astral.sh/uv/) (installs Python 3.13 from `agent/.python-version`).
+
+```bash
+cd widget && npm ci && npm run dev
+```
+
+The frame is served at `http://localhost:5173/frame.html`.
+
+```bash
+cd agent && uv sync --locked
+```
+
+```bash
+cd infra && npm ci
+```
+
+## Testing
+
+Each project runs its checks on its own; CI runs the same commands on every pull request as `CI / Widget`, `CI / Agent`, and `CI / Infrastructure`.
+
+```bash
+cd widget && npm run format:check && npm run lint && npm run typecheck && npm test && npm run build
+```
+
+```bash
+cd agent && uv run ruff format --check && uv run ruff check && uv run mypy && uv run pytest
+```
+
+```bash
+cd infra && npm run format:check && npm run lint && npm run typecheck && npm test
+```
+
+```bash
+cd infra && TEST_ACCOUNT_ID=444455556666 PROD_ACCOUNT_ID=777788889999 npm run synth
+```
+
+Synthesis needs an account ID per environment; the example values above are enough to check templates and cdk-nag.
+
+## Deployment
+
+Not set up yet. Deploys to test on merge to `main` and to prod by manual dispatch, through GitHub Actions with OIDC, arrive with CHAT-10.
+
+## Expected cost
+
+Nothing is deployed, so the scaffold costs nothing. The design caps billed spend at $30 a month, enforced by the usage ledger and a kill switch.
+
+## License
+
+MIT; see [LICENSE](LICENSE).

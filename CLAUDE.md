@@ -1,0 +1,122 @@
+# CLAUDE.md: Chat widget / chat-widget
+
+## Project
+
+An embeddable voice chat widget: one script tag on a site opens a conversation with a voice agent on Amazon Bedrock AgentCore Runtime. The first agent guides visitors of `nathanreed.dev`.
+
+| | |
+|---|---|
+| Jira project | `CHAT`: https://nathan-a-reed.atlassian.net/browse/CHAT |
+| Confluence space | `ENG` (Engineering): https://nathan-a-reed.atlassian.net/wiki/spaces/ENG |
+| Default branch | `main` |
+| Related repos | `aws-foundation` (accounts, deployment roles, DNS), `engineering-standards` (source of `docs/standards/`), `portfolio-site` (first host site, design tokens) |
+
+## Standards
+
+@CONTRIBUTING.md
+@docs/standards/agent-workflow.md
+@docs/standards/engineering.md
+@docs/standards/security.md
+@docs/standards/aws.md
+@docs/standards/python.md
+@docs/standards/frontend.md
+
+## Jira workflow
+
+| Status | Transition to reach it |
+|---|---|
+| To Do | To Do |
+| In Progress | In Progress |
+| Done | Done |
+
+The project has no In Review status; tickets stay In Progress until their final pull request merges.
+
+Issue types: Epic, Story, Task, Bug, Subtask
+
+## Tech stack
+
+- Widget: React 19 and Vite 8 with TypeScript in strict mode ([ADR 0002](docs/adr/0002-widget-frame-with-react-and-vite.md)); Node.js 24
+- Agent: Python 3.13 container on AgentCore Runtime, managed with uv
+- Infrastructure: AWS CDK in TypeScript, strict mode, with cdk-nag
+- Quality: ESLint (`typescript-eslint` strict type-checked, `jsx-a11y` strict), Prettier, Ruff, mypy strict
+- Testing: Vitest, pytest, CDK assertions
+- CI: GitHub Actions on pull requests. Deploys arrive with CHAT-10.
+
+## Commands
+
+Each project installs and runs on its own. Format, lint, type check, and tests must pass before every commit.
+
+| Command | Does |
+|---|---|
+| `cd widget && npm ci` | Install the widget |
+| `cd widget && npm run dev` | Dev server; the frame is at `http://localhost:5173/frame.html` |
+| `cd widget && npm run format:check && npm run lint && npm run typecheck` | Prettier, ESLint, TypeScript |
+| `cd widget && npm test` | Vitest |
+| `cd widget && npm run build` | Production build into `widget/dist/` |
+| `cd agent && uv sync --locked` | Install the agent and its development tools |
+| `cd agent && uv run ruff format --check && uv run ruff check && uv run mypy` | Format, lint, type check |
+| `cd agent && uv run pytest` | Agent tests |
+| `cd infra && npm ci` | Install the CDK app |
+| `cd infra && npm run format:check && npm run lint && npm run typecheck` | Prettier, ESLint, TypeScript |
+| `cd infra && npm test` | CDK assertion tests and cdk-nag |
+| `cd infra && npm run synth` | `cdk synth` of every stage; needs `TEST_ACCOUNT_ID` or `PROD_ACCOUNT_ID` |
+
+## Architecture
+
+The design lives on the Confluence page [Chat widget design](https://nathan-a-reed.atlassian.net/wiki/spaces/ENG/pages/4751362). Update it when a decision changes.
+
+```
+widget/      Loader script and conversation frame (React, Vite)
+agent/       AgentCore Runtime container (Python)
+infra/       CDK app: bin/app.ts, lib/config.ts, lib/stages, lib/stacks, test
+docs/adr/    Architecture decision records
+```
+
+Still to come, in the stories that need them: `functions/` (Session API Lambda), `protocol/` (JSON Schema for the WebSocket messages), `config/` (site registry, agent definitions, prompts), and `tools/` (mock agent, transcript CLI).
+
+Rules:
+
+- Shared AWS resources come from `aws-foundation` through the SSM contract in `docs/standards/aws.md`. Do not create or change them here.
+- Two stacks per environment: `ChatWidget-<Stage>-Data` (stateful, retained and termination-protected in prod) and `ChatWidget-<Stage>-App` (stateless).
+- The agent is a container, not a Lambda function, so it is its own Python project rather than part of `functions/`.
+- Tokens and session URLs never leave the frame; the loader only opens it and passes size and open state over `postMessage`.
+
+## Conventions
+
+- Commit scopes: `widget`, `agent`, `functions`, `protocol`, `infra`, `ci`, `docs`
+- Follow these examples: `infra/lib/config.ts` for typed configuration, `infra/test/chat-widget-app.test.ts` for stack assertions
+- Avoid: `fromLookup` methods, hardcoded physical names, alpha CDK modules, logging transcript text
+
+## Testing
+
+- Location and naming: `widget/src/**/*.test.tsx`, `agent/tests/**/test_*.py`, `infra/test/**/*.test.ts`
+- Requirements: as defined in `docs/standards/engineering.md` and `docs/standards/frontend.md`
+- External services: no test calls AWS or Nova Sonic; the agent is tested through fakes at the model stream boundary
+- Known flaky tests: None.
+
+## Configuration and secrets
+
+- No local variables yet. They will be documented in `.env.example`. Never commit `.env`.
+- Synthesis reads `TEST_ACCOUNT_ID` and `PROD_ACCOUNT_ID`. CI uses example values.
+
+## Pull requests
+
+- Required CI checks: `PR hygiene / PR hygiene`, `CI / Widget`, `CI / Agent`, `CI / Infrastructure`
+- Merge strategy: squash merge
+
+## Confluence page map
+
+When asked for a Confluence update, these are the pages to change:
+
+| Change | Page |
+|---|---|
+| Architecture, limits, or any design decision | Chat widget design: https://nathan-a-reed.atlassian.net/wiki/spaces/ENG/pages/4751362 |
+
+## Restrictions and known issues
+
+- Do not edit `docs/standards/` here. Change `engineering-standards`, then sync.
+- `eslint-plugin-jsx-a11y` declares ESLint 9 as its peer; an npm `overrides` entry in `widget/package.json` lets it install with ESLint 10. Remove the override once `jsx-a11y` supports ESLint 10.
+
+## Overrides of standards
+
+None.
