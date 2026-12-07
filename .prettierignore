@@ -1,0 +1,6 @@
+package-lock.json
+dist/
+cdk.out/
+coverage/
+# Markdown keeps the compact table style used in engineering-standards
+*.md
