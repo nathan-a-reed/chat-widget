@@ -51,8 +51,7 @@ jobs:
       - run: uv run ruff format --check
       - run: uv run ruff check
       - run: uv run mypy
-      # TODO(CHAT-9): run pytest unconditionally once the agent has tests.
-      - run: if [ -d tests ]; then uv run pytest; fi
+      - run: uv run pytest
 
   infrastructure:
     name: Infrastructure
