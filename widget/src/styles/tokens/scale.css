@@ -1,0 +1,91 @@
+/* Non-color tokens shared by every palette. Components use these instead of raw values. */
+:root {
+  --font-sans: 'Inter Variable', 'Inter Fallback', system-ui, sans-serif;
+  --font-mono:
+    'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --font-size-2xs: 0.75rem;
+  --font-size-xs: 0.8125rem;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  --font-size-xl: clamp(1.25rem, 1.15rem + 0.45vw, 1.5rem);
+  --font-size-2xl: clamp(1.5rem, 1.3rem + 0.9vw, 2rem);
+  --font-size-3xl: clamp(1.875rem, 1.55rem + 1.5vw, 2.5rem);
+  --font-size-4xl: clamp(2.25rem, 1.7rem + 2.6vw, 3.5rem);
+  --font-size-5xl: clamp(2.5rem, 1.8rem + 3.4vw, 4rem);
+  --font-size-code: 0.9em;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --line-height-tight: 1.08;
+  --line-height-snug: 1.25;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.7;
+
+  --tracking-tight: -0.03em;
+  --tracking-snug: -0.015em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.06em;
+
+  --space-3xs: 0.125rem;
+  --space-2xs: 0.25rem;
+  --space-xs: 0.5rem;
+  --space-sm: 0.75rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --space-2xl: 3rem;
+  --space-3xl: 4rem;
+  --space-4xl: 6rem;
+  --space-section: clamp(4rem, 2.75rem + 5vw, 6rem);
+  --space-gutter: clamp(1rem, 0.5rem + 2.5vw, 1.5rem);
+
+  --width-content: 75rem;
+  --width-prose: 44rem;
+  --width-narrow: 34rem;
+
+  --column-2xs: 9rem;
+  --column-xs: 12rem;
+  --column-sm: 15rem;
+  --column-md: 18.5rem;
+  --column-lg: 24rem;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.25rem;
+  --radius-full: 999px;
+
+  --border-width: 1px;
+  --border-width-strong: 1.5px;
+
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
+  --target-size: 2.75rem;
+
+  --shadow-color: light-dark(oklch(20% 0.01 285 / 8%), oklch(0% 0 0 / 40%));
+  --shadow-sm: 0 1px 2px var(--shadow-color);
+  --shadow-md: 0 1px 2px var(--shadow-color), 0 12px 32px -12px var(--shadow-color);
+
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+  }
+}
+
+:root {
+  --icon-sm: 1rem;
+  --icon-md: 1.25rem;
+  --icon-lg: 1.5rem;
+}
