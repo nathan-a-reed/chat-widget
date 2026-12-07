@@ -31,17 +31,20 @@ flowchart LR
 Both stacks are empty in the scaffold; resources arrive with CHAT-10.
 
 ```
-widget/      Loader script and conversation frame (React, Vite)
-agent/       AgentCore Runtime container (Python)
-infra/       CDK app
-docs/adr/    Architecture decision records
-docs/standards/  Synced from engineering-standards
+widget/             Loader script and conversation frame (React, Vite)
+widget/mock-agent/  Local agent that speaks the protocol
+agent/              AgentCore Runtime container (Python)
+protocol/           WebSocket message schema and shared examples
+infra/              CDK app
+docs/adr/           Architecture decision records
+docs/standards/     Synced from engineering-standards
 ```
 
 ## Key decisions
 
 - **Decisions are recorded as ADRs** in [`docs/adr/`](docs/adr), starting with [0001](docs/adr/0001-record-architecture-decisions.md). The design page lists the records the MVP still needs.
 - **The widget frame uses React and Vite** ([ADR 0002](docs/adr/0002-widget-frame-with-react-and-vite.md)); the loader stays plain TypeScript.
+- **One JSON Schema is the contract between widget and agent** ([ADR 0003](docs/adr/0003-protocol-schema-validation.md)): Ajv validators compiled at build time in the browser, jsonschema in the agent, and shared examples that both test suites check. See [`protocol/README.md`](protocol/README.md).
 
 ## Local development
 
@@ -52,6 +55,12 @@ cd widget && npm ci && npm run dev
 ```
 
 The frame is served at `http://localhost:5173/frame.html`.
+
+```bash
+cd widget && npm run mock-agent
+```
+
+The mock agent listens on `ws://127.0.0.1:8081/ws` and needs no AWS access; [`protocol/README.md`](protocol/README.md) lists its options and scenarios.
 
 ```bash
 cd agent && uv sync --locked
