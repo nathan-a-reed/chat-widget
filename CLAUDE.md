@@ -36,7 +36,7 @@ Issue types: Epic, Story, Task, Bug, Subtask
 ## Tech stack
 
 - Widget: React 19 and Vite 8 with TypeScript in strict mode ([ADR 0002](docs/adr/0002-widget-frame-with-react-and-vite.md)); Node.js 24
-- Agent: Python 3.13 container on AgentCore Runtime, managed with uv
+- Agent: Python 3.13 container on AgentCore Runtime, managed with uv; Nova Sonic through `aws-sdk-bedrock-runtime`, served by `bedrock-agentcore` ([ADR 0004](docs/adr/0004-agent-runtime-dependencies.md))
 - Infrastructure: AWS CDK in TypeScript, strict mode, with cdk-nag
 - Quality: ESLint (`typescript-eslint` strict type-checked, `jsx-a11y` strict), Prettier, Ruff, mypy strict
 - Testing: Vitest, pytest, CDK assertions
@@ -77,6 +77,7 @@ widget/src/styles/  Design tokens and base styles copied from portfolio-site
 widget/src/i18n/    Every string the frame and the loader show, by locale
 widget/mock-agent/  Local agent that speaks the protocol, for development and tests
 agent/              AgentCore Runtime container (Python)
+agent/src/chat_agent/  main (app and adapters), conversation (session lifecycle), translator, model_stream, meter, ledger, controls, config
 protocol/           JSON Schema for the WebSocket messages, shared examples, protocol notes
 infra/              CDK app: bin/app.ts, lib/config.ts, lib/stages, lib/stacks, test
 docs/adr/           Architecture decision records
@@ -92,7 +93,9 @@ Rules:
 - Tokens and session URLs never leave the frame; the loader only opens it and passes size and open state over `postMessage`.
 - `protocol/conversation.schema.json` is the contract between widget and agent ([ADR 0003](docs/adr/0003-protocol-schema-validation.md)). Change the schema, `protocol/examples.json`, `widget/src/protocol/messages.ts`, and `agent/src/chat_agent/protocol.py` together.
 - The browser validates messages only with code generated at build time by `widget/protocol-validators.ts`; never compile schemas at runtime in the frame, since the CSP forbids `unsafe-eval`.
-- The agent reads the schema from `protocol/` beside `agent/`, so its container image must keep that layout.
+- The agent reads the schema from `protocol/` beside `agent/`, so its container image must keep that layout. `agent/Dockerfile` builds from the repository root, and the root `.dockerignore` lists the only files it copies.
+- `conversation.py` depends only on protocols (`ModelStream`, `Ledger`, `KillSwitch`, `ContentFilter`, `Clock`); AWS clients are built in `main.py`. Tests replace them with the fakes in `agent/tests/fakes.py`.
+- The agent claims the session record the Session API reserves (`session#<runtime session id>`, status `reserved`), charges the ledger in chunks ahead of use, and refunds the unused part when the conversation ends. The kill switch and the guardrail fail open; a failed ledger charge ends the conversation.
 - `ConversationSession` creates the conversation's audio synchronously in the Start click, before any `await`, because iOS only starts audio created during a user gesture. Keep it that way.
 - Audio worklets are separate files loaded by URL: the build never inlines them as `data:` URLs, which the CSP blocks.
 - `widget/src/styles/tokens/` and `base/` are unchanged copies from `portfolio-site`; change them there and copy again until CHAT-27 extracts a shared package.
@@ -120,6 +123,7 @@ Rules:
 
 - `widget/.env.example` documents local variables: `VITE_AGENT_URL`, the agent `npm run dev` talks to. Copy it to `widget/.env.local`. Never commit `.env` files.
 - Synthesis reads `TEST_ACCOUNT_ID` and `PROD_ACCOUNT_ID`. CI uses example values.
+- The agent reads its configuration from environment variables set by the app stack; `agent/src/chat_agent/config.py` lists them and their defaults. None are secrets.
 
 ## Pull requests
 

@@ -28,7 +28,9 @@ Limit = Literal[
     "global_day",
     "global_month",
 ]
-ErrorCode = Literal["bad_request", "session_unavailable", "model_unavailable", "internal"]
+ErrorCode = Literal[
+    "bad_request", "session_unavailable", "model_unavailable", "content_blocked", "internal"
+]
 EndReason = Literal["visitor_ended", "idle", "max_duration", "limit_reached", "service_paused"]
 
 

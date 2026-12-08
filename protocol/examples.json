@@ -79,6 +79,11 @@
         "code": "model_unavailable",
         "message": "The voice service is unavailable. Try again in a few minutes."
       },
+      "content blocked": {
+        "type": "error",
+        "code": "content_blocked",
+        "message": "The conversation was ended because of its content."
+      },
       "end": {
         "type": "end",
         "reason": "idle"

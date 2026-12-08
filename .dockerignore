@@ -1,0 +1,8 @@
+# Only the agent image builds from the repository root; send it nothing else.
+*
+!agent/pyproject.toml
+!agent/uv.lock
+!agent/.python-version
+!agent/src
+!protocol/conversation.schema.json
+**/__pycache__

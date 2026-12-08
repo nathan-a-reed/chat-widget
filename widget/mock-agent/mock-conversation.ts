@@ -30,6 +30,7 @@ const closeCodes: Record<ErrorCode, number> = {
   bad_request: 1008,
   session_unavailable: 1008,
   model_unavailable: 1011,
+  content_blocked: 1008,
   internal: 1011,
 };
 
