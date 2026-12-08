@@ -4,6 +4,29 @@ export type EnvironmentName = 'test' | 'prod';
 export interface EnvironmentConfig {
   /** Keep stateful resources, and protect their stack, if the stack is deleted. */
   readonly retainData: boolean;
+  /** Ledger spend allowed across all sites in a calendar month, in USD. */
+  readonly globalMonthlyCapUsd: number;
+}
+
+/** USD per million tokens of each kind that Nova Sonic reports. */
+export interface TokenPrices {
+  readonly inputSpeech: number;
+  readonly outputSpeech: number;
+  readonly inputText: number;
+  readonly outputText: number;
+}
+
+/** Settings for the voice agent on AgentCore Runtime, the same in every environment. */
+export interface AgentConfig {
+  readonly modelId: string;
+  /**
+   * Cost of a conversation minute, used until the model reports token usage and
+   * as the size of each ledger charge.
+   */
+  readonly usdPerMinute: number;
+  readonly tokenPrices: TokenPrices;
+  readonly maxConversationSeconds: number;
+  readonly idleSeconds: number;
 }
 
 export interface ChatWidgetConfig {
@@ -19,6 +42,7 @@ export interface ChatWidgetConfig {
    */
   readonly accounts: Readonly<Partial<Record<EnvironmentName, string>>>;
   readonly environments: Readonly<Record<EnvironmentName, EnvironmentConfig>>;
+  readonly agent: AgentConfig;
 }
 
 export const accountIdVariables: Readonly<Record<EnvironmentName, string>> = {
@@ -65,8 +89,18 @@ export function loadConfig(variables: Variables): ChatWidgetConfig {
     region: 'us-east-1',
     accounts,
     environments: {
-      test: { retainData: false },
-      prod: { retainData: true },
+      test: { retainData: false, globalMonthlyCapUsd: 3 },
+      prod: { retainData: true, globalMonthlyCapUsd: 25 },
+    },
+    agent: {
+      modelId: 'amazon.nova-2-sonic-v1:0',
+      // TODO(CHAT-18): replace with measured cost per minute and prices from the Bedrock pricing page.
+      // Placeholders: the design's upper planning estimate per minute, and its third-party speech
+      // prices, with text charged at the speech rates so the ledger overcounts rather than undercounts.
+      usdPerMinute: 0.05,
+      tokenPrices: { inputSpeech: 3, outputSpeech: 12, inputText: 3, outputText: 12 },
+      maxConversationSeconds: 600,
+      idleSeconds: 60,
     },
   };
 }

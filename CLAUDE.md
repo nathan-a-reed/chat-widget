@@ -79,7 +79,7 @@ widget/mock-agent/  Local agent that speaks the protocol, for development and te
 agent/              AgentCore Runtime container (Python)
 agent/src/chat_agent/  main (app and adapters), conversation (session lifecycle), translator, model_stream, meter, ledger, controls, config
 protocol/           JSON Schema for the WebSocket messages, shared examples, protocol notes
-infra/              CDK app: bin/app.ts, lib/config.ts, lib/stages, lib/stacks, test
+infra/              CDK app: bin/app.ts, lib/config.ts, lib/stages, lib/stacks, lib/constructs, test
 docs/adr/           Architecture decision records
 ```
 
@@ -95,6 +95,8 @@ Rules:
 - The browser validates messages only with code generated at build time by `widget/protocol-validators.ts`; never compile schemas at runtime in the frame, since the CSP forbids `unsafe-eval`.
 - The agent reads the schema from `protocol/` beside `agent/`, so its container image must keep that layout. `agent/Dockerfile` builds from the repository root, and the root `.dockerignore` lists the only files it copies.
 - `conversation.py` depends only on protocols (`ModelStream`, `Ledger`, `KillSwitch`, `ContentFilter`, `Clock`); AWS clients are built in `main.py`. Tests replace them with the fakes in `agent/tests/fakes.py`.
+- AgentCore uses L1 constructs (`CfnRuntime`) wrapped in `VoiceAgentRuntime`, not the alpha module. The image builds from the repository root with `agent/Dockerfile`; a file the image needs must also be listed in the root `.dockerignore`, which CDK applies when it copies the build context.
+- The kill switch is a Parameter Store parameter in the app stack; any value other than `on` leaves the widget running.
 - The agent claims the session record the Session API reserves (`session#<runtime session id>`, status `reserved`), charges the ledger in chunks ahead of use, and refunds the unused part when the conversation ends. The kill switch and the guardrail fail open; a failed ledger charge ends the conversation.
 - `ConversationSession` creates the conversation's audio synchronously in the Start click, before any `await`, because iOS only starts audio created during a user gesture. Keep it that way.
 - Audio worklets are separate files loaded by URL: the build never inlines them as `data:` URLs, which the CSP blocks.
@@ -123,7 +125,7 @@ Rules:
 
 - `widget/.env.example` documents local variables: `VITE_AGENT_URL`, the agent `npm run dev` talks to. Copy it to `widget/.env.local`. Never commit `.env` files.
 - Synthesis reads `TEST_ACCOUNT_ID` and `PROD_ACCOUNT_ID`. CI uses example values.
-- The agent reads its configuration from environment variables set by the app stack; `agent/src/chat_agent/config.py` lists them and their defaults. None are secrets.
+- The agent reads its configuration from environment variables set by the app stack (`infra/lib/constructs/voice-agent-runtime.ts`); `agent/src/chat_agent/config.py` lists them and their defaults. None are secrets. Caps, the model, and prices are in `infra/lib/config.ts`; the prices are placeholders until CHAT-18.
 
 ## Pull requests
 
