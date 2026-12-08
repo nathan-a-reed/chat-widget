@@ -1,0 +1,56 @@
+.conversation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  align-items: flex-start;
+}
+
+.status {
+  display: flex;
+  gap: var(--space-xs);
+  align-items: baseline;
+  color: var(--color-text);
+}
+
+.indicator {
+  flex: none;
+  inline-size: var(--space-xs);
+  block-size: var(--space-xs);
+  border: var(--border-width-strong) solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  transition:
+    background-color var(--duration-base) var(--ease-standard),
+    border-color var(--duration-base) var(--ease-standard);
+}
+
+/* Shape and text carry the state too, so the color is never the only signal. */
+.conversation[data-status='live'] .indicator {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
+}
+
+.button {
+  min-block-size: var(--target-size);
+  padding-inline: var(--space-lg);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.button:hover {
+  background-color: var(--color-surface-sunken);
+}
+
+.button[data-variant='primary'] {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.button[data-variant='primary']:hover {
+  border-color: var(--color-accent-hover);
+  background-color: var(--color-accent-hover);
+}

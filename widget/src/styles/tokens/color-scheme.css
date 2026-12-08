@@ -1,0 +1,16 @@
+/*
+ * Color mode. Palettes define every color with light-dark(), which follows color-scheme:
+ * the system preference by default, or the visitor's choice when data-mode is set. Both
+ * attributes also work on any element, which lets previews show another mode or palette.
+ */
+:root {
+  color-scheme: light dark;
+}
+
+[data-mode='light'] {
+  color-scheme: light;
+}
+
+[data-mode='dark'] {
+  color-scheme: dark;
+}

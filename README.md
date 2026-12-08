@@ -2,7 +2,7 @@
 
 An embeddable voice chat widget. One script tag on a site opens a conversation with a voice agent; the first agent guides visitors of `nathanreed.dev`.
 
-**Status:** repository scaffold. Nothing is deployed yet; there is no live link. The design is on the Confluence page [Chat widget design](https://nathan-a-reed.atlassian.net/wiki/spaces/ENG/pages/4751362), and work is tracked in Jira project `CHAT`.
+**Status:** in development. The conversation frame runs locally against a mock agent. Nothing is deployed yet; there is no live link. The design is on the Confluence page [Chat widget design](https://nathan-a-reed.atlassian.net/wiki/spaces/ENG/pages/4751362), and work is tracked in Jira project `CHAT`.
 
 ## Standards
 
@@ -54,13 +54,11 @@ Prerequisites: Node.js 24 (`.nvmrc`), [uv](https://docs.astral.sh/uv/) (installs
 cd widget && npm ci && npm run dev
 ```
 
-The frame is served at `http://localhost:5173/frame.html`.
-
 ```bash
 cd widget && npm run mock-agent
 ```
 
-The mock agent listens on `ws://127.0.0.1:8081/ws` and needs no AWS access; [`protocol/README.md`](protocol/README.md) lists its options and scenarios.
+The frame is served at `http://localhost:5173/frame.html` and, in development, talks to the mock agent on `ws://127.0.0.1:8081/ws`, which needs no AWS access. Add `?scenario=<name>` to the frame's URL to try another scenario, such as `frame.html?scenario=limit_reached`; [`protocol/README.md`](protocol/README.md) lists them. To use another agent URL, copy `widget/.env.example` to `widget/.env.local` and change `VITE_AGENT_URL`. Outside development the frame cannot start a conversation until the Session API exists (CHAT-21).
 
 ```bash
 cd agent && uv sync --locked
