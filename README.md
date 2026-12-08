@@ -45,6 +45,7 @@ docs/standards/     Synced from engineering-standards
 - **Decisions are recorded as ADRs** in [`docs/adr/`](docs/adr), starting with [0001](docs/adr/0001-record-architecture-decisions.md). The design page lists the records the MVP still needs.
 - **The widget frame uses React and Vite** ([ADR 0002](docs/adr/0002-widget-frame-with-react-and-vite.md)); the loader stays plain TypeScript.
 - **One JSON Schema is the contract between widget and agent** ([ADR 0003](docs/adr/0003-protocol-schema-validation.md)): Ajv validators compiled at build time in the browser, jsonschema in the agent, and shared examples that both test suites check. See [`protocol/README.md`](protocol/README.md).
+- **The agent streams to Nova Sonic with the Bedrock Runtime Smithy SDK and serves AgentCore Runtime through `bedrock-agentcore`** ([ADR 0004](docs/adr/0004-agent-runtime-dependencies.md)). It charges the usage ledger ahead of use, checks the kill switch, and checks visitor transcripts with a guardrail.
 
 ## Local development
 
@@ -69,6 +70,12 @@ To try the loader, open `http://127.0.0.1:5173/demo.html`: a stand-in host page 
 
 ```bash
 cd agent && uv sync --locked
+```
+
+The agent needs AWS: Nova Sonic, the ledger table, the kill-switch parameter, and the guardrail, named by the environment variables in `agent/src/chat_agent/config.py`. Its tests use fakes instead. The image builds from the repository root, because it includes the protocol schema:
+
+```bash
+docker build --platform linux/arm64 -f agent/Dockerfile .
 ```
 
 ```bash
