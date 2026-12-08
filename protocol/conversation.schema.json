@@ -199,8 +199,14 @@
           "const": "error"
         },
         "code": {
-          "description": "bad_request: the widget sent a message that does not match this schema. session_unavailable: the session URL was already used or the session record is not reserved. model_unavailable: the speech model could not be reached. internal: anything else.",
-          "enum": ["bad_request", "session_unavailable", "model_unavailable", "internal"]
+          "description": "bad_request: the widget sent a message that does not match this schema. session_unavailable: the session URL was already used or the session record is not reserved. model_unavailable: the speech model could not be reached. content_blocked: the content filter stopped the conversation because of what the visitor said. internal: anything else.",
+          "enum": [
+            "bad_request",
+            "session_unavailable",
+            "model_unavailable",
+            "content_blocked",
+            "internal"
+          ]
         },
         "message": {
           "description": "A short sentence the widget may show. Never contains internal details.",

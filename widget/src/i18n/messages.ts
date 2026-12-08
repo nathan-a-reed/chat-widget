@@ -61,6 +61,7 @@ export const en: Messages = {
     bad_request: 'The conversation stopped unexpectedly. Start again.',
     session_unavailable: 'The conversation link expired. Start again.',
     model_unavailable: 'The voice service is unavailable. Try again in a few minutes.',
+    content_blocked: 'The conversation was ended because of its content.',
     internal: tryLater,
     audio_unavailable: 'Audio could not start in this browser.',
     microphone_unavailable: 'No microphone was found. Connect one and try again.',

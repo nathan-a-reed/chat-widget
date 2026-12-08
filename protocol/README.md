@@ -44,6 +44,7 @@ The agent sends `error` and then closes the socket. `message` is a sentence the 
 | `bad_request` | The widget sent a message the schema does not allow, or sent it at the wrong time | 1008 |
 | `session_unavailable` | The session URL was already used, or the session is not reserved | 1008 |
 | `model_unavailable` | The speech model could not be reached | 1011 |
+| `content_blocked` | The content filter stopped the conversation because of what the visitor said | 1008 |
 | `internal` | Anything else | 1011 |
 
 A conversation that ends normally closes with 1000 after `end`.

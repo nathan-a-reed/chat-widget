@@ -13,7 +13,8 @@ export type Limit =
   | 'global_day'
   | 'global_month';
 
-export type ErrorCode = 'bad_request' | 'session_unavailable' | 'model_unavailable' | 'internal';
+export type ErrorCode =
+  'bad_request' | 'session_unavailable' | 'model_unavailable' | 'content_blocked' | 'internal';
 
 export type EndReason =
   'visitor_ended' | 'idle' | 'max_duration' | 'limit_reached' | 'service_paused';
