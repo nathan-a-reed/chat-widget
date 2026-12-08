@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Host page</title>
+    <!--
+      A stand-in host page for `npm run dev`. Open it at http://127.0.0.1:5173/demo.html: the
+      loader comes from localhost, so the host page and the frame have different origins, as
+      they do on a real site. The dev server loads the loader as a module; sites use the built
+      loader.js as a classic script.
+    -->
+    <script
+      async
+      type="module"
+      src="http://localhost:5173/src/loader/main.ts"
+      data-site-key="pk_test_local"
+      data-agent="portfolio-guide"
+    ></script>
+  </head>
+  <body>
+    <h1>Host page</h1>
+    <p>The launcher is in the bottom corner.</p>
+  </body>
+</html>
