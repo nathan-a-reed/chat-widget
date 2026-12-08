@@ -49,10 +49,11 @@ Each project installs and runs on its own. Format, lint, type check, and tests m
 | Command | Does |
 |---|---|
 | `cd widget && npm ci` | Install the widget |
-| `cd widget && npm run dev` | Dev server; the frame is at `http://localhost:5173/frame.html` and talks to the mock agent (`?scenario=<name>` picks a scenario) |
+| `cd widget && npm run dev` | Dev server; the frame is at `http://localhost:5173/frame.html` and talks to the mock agent (`?scenario=<name>` picks a scenario); `http://127.0.0.1:5173/demo.html` is a cross-origin host page with the loader |
 | `cd widget && npm run format:check && npm run lint && npm run typecheck` | Prettier, ESLint, TypeScript |
 | `cd widget && npm test` | Vitest |
-| `cd widget && npm run build` | Production build into `widget/dist/` |
+| `cd widget && npm run build` | Production build into `widget/dist/`: the frame, and `loader.js` from a second Vite config (`vite.loader.config.ts`) |
+| `cd widget && npm run check:size` | Fails if `dist/loader.js` is over 5 KB gzipped; run after the build |
 | `cd widget && npm run mock-agent` | Mock agent on `ws://127.0.0.1:8081/ws`; see `protocol/README.md` for options and scenarios |
 | `cd agent && uv sync --locked` | Install the agent and its development tools |
 | `cd agent && uv run ruff format --check && uv run ruff check && uv run mypy` | Format, lint, type check |
@@ -68,9 +69,12 @@ The design lives on the Confluence page [Chat widget design](https://nathan-a-re
 
 ```
 widget/             Loader script and conversation frame (React, Vite)
+widget/src/loader/  Loader script for host pages: launcher button and the frame's iframe
+widget/src/embed/   postMessage contract between the loader and the frame
+widget/src/frame/   Frame entry, layout, and its side of the host connection
 widget/src/features/conversation/  Conversation states, session, audio worklets, UI
 widget/src/styles/  Design tokens and base styles copied from portfolio-site
-widget/src/i18n/    Every string the frame shows, by locale
+widget/src/i18n/    Every string the frame and the loader show, by locale
 widget/mock-agent/  Local agent that speaks the protocol, for development and tests
 agent/              AgentCore Runtime container (Python)
 protocol/           JSON Schema for the WebSocket messages, shared examples, protocol notes
@@ -92,7 +96,9 @@ Rules:
 - `ConversationSession` creates the conversation's audio synchronously in the Start click, before any `await`, because iOS only starts audio created during a user gesture. Keep it that way.
 - Audio worklets are separate files loaded by URL: the build never inlines them as `data:` URLs, which the CSP blocks.
 - `widget/src/styles/tokens/` and `base/` are unchanged copies from `portfolio-site`; change them there and copy again until CHAT-27 extracts a shared package.
-- UI strings live in `widget/src/i18n/messages.ts`, never inline in components.
+- UI strings live in `widget/src/i18n/messages.ts` (frame) and `loader-messages.ts` (loader), never inline in components.
+- The loader runs on other people's pages: plain TypeScript with no runtime dependencies, built as one classic script, under 5 KB gzipped (`npm run check:size` in CI). It draws into a closed shadow root and styles it with a constructed stylesheet, since host CSPs may forbid inline styles.
+- The loader and frame exchange only the messages in `widget/src/embed/embed-messages.ts`, each side checking the other's origin and window. The frame learns the host origin from its `host` query parameter; the per-site `frame-ancestors` from the design's site registry is what stops other sites from framing it.
 - The mock agent is in `widget/` rather than `tools/` because it is TypeScript that reuses the widget's protocol code and only the widget's tests use it.
 
 ## Conventions

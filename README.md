@@ -60,6 +60,13 @@ cd widget && npm run mock-agent
 
 The frame is served at `http://localhost:5173/frame.html` and, in development, talks to the mock agent on `ws://127.0.0.1:8081/ws`, which needs no AWS access. Add `?scenario=<name>` to the frame's URL to try another scenario, such as `frame.html?scenario=limit_reached`; [`protocol/README.md`](protocol/README.md) lists them. To use another agent URL, copy `widget/.env.example` to `widget/.env.local` and change `VITE_AGENT_URL`. Outside development the frame cannot start a conversation until the Session API exists (CHAT-21).
 
+To try the loader, open `http://127.0.0.1:5173/demo.html`: a stand-in host page that loads the loader from `localhost`, so the page and the frame have different origins, as on a real site. A site embeds the built `dist/loader.js`:
+
+```html
+<script async src="https://chat.nathanreed.dev/v1/loader.js"
+        data-site-key="pk_live_example" data-agent="portfolio-guide"></script>
+```
+
 ```bash
 cd agent && uv sync --locked
 ```
@@ -73,7 +80,7 @@ cd infra && npm ci
 Each project runs its checks on its own; CI runs the same commands on every pull request as `CI / Widget`, `CI / Agent`, and `CI / Infrastructure`.
 
 ```bash
-cd widget && npm run format:check && npm run lint && npm run typecheck && npm test && npm run build
+cd widget && npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run check:size
 ```
 
 ```bash
