@@ -6,13 +6,22 @@ import styles from './App.module.css';
 interface AppProps {
   readonly session: ConversationSession;
   readonly messages: Messages;
+  /** Closes the panel; absent when the frame is not embedded by the loader. */
+  readonly onClose?: () => void;
 }
 
 /** The conversation frame, which the loader script opens in an iframe. */
-export function App({ session, messages }: AppProps) {
+export function App({ session, messages, onClose }: AppProps) {
   return (
-    <main className={styles.frame}>
-      <h1 className={styles.title}>{messages.title}</h1>
+    <main className={styles.frame} id="main" tabIndex={-1}>
+      <header className={styles.header}>
+        <h1 className={styles.title}>{messages.title}</h1>
+        {onClose && (
+          <button type="button" className={styles.close} onClick={onClose}>
+            {messages.actions.close}
+          </button>
+        )}
+      </header>
       <Conversation session={session} messages={messages} />
     </main>
   );

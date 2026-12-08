@@ -20,5 +20,12 @@
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": ["src", "mock-agent", "vite.config.ts", "protocol-validators.ts"]
+  "include": [
+    "src",
+    "mock-agent",
+    "scripts",
+    "vite.config.ts",
+    "vite.loader.config.ts",
+    "protocol-validators.ts"
+  ]
 }

@@ -1,0 +1,63 @@
+/* Inside the launcher's shadow root; the design tokens are added ahead of this sheet. */
+:host {
+  all: initial;
+}
+
+.widget {
+  position: fixed;
+  inset-block-end: var(--space-lg);
+  inset-inline-end: var(--space-lg);
+  /* Above host page content, which the widget cannot know. */
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  align-items: flex-end;
+  color-scheme: light dark;
+  font-family: var(--font-sans);
+}
+
+.panel {
+  inline-size: min(var(--column-lg), calc(100vw - 2 * var(--space-lg)));
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.frame {
+  display: block;
+  inline-size: 100%;
+  block-size: var(--column-md);
+  max-block-size: calc(100dvh - var(--space-4xl) - var(--target-size));
+  border: 0;
+}
+
+.launcher {
+  min-block-size: var(--target-size);
+  padding-inline: var(--space-lg);
+  border: 0;
+  border-radius: var(--radius-full);
+  background-color: var(--color-accent);
+  box-shadow: var(--shadow-md);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.launcher:hover {
+  background-color: var(--color-accent-hover);
+}
+
+.launcher:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}

@@ -5,6 +5,31 @@
   padding: var(--space-lg);
 }
 
+.frame:focus {
+  outline: none;
+}
+
+.header {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+  justify-content: space-between;
+}
+
 .title {
   font-size: var(--font-size-xl);
+}
+
+.close {
+  min-block-size: var(--target-size);
+  padding-inline: var(--space-sm);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.close:hover {
+  color: var(--color-text);
 }

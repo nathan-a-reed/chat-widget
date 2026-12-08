@@ -22,6 +22,7 @@ export interface Messages {
     readonly end: string;
     readonly startAgain: string;
     readonly tryAgain: string;
+    readonly close: string;
   };
 }
 
@@ -74,6 +75,7 @@ export const en: Messages = {
     end: 'End conversation',
     startAgain: 'Start again',
     tryAgain: 'Try again',
+    close: 'Close',
   },
 };
 
