@@ -5,6 +5,7 @@ import { ConversationSession } from '../features/conversation/conversation-sessi
 import { messages } from '../i18n/messages.ts';
 import '../styles/frame.css';
 import { App } from './App.tsx';
+import { connectToHost, hostOriginFrom } from './host-connection.ts';
 import { requestSessionUrl } from './session-url.ts';
 
 const root = document.getElementById('root');
@@ -14,8 +15,34 @@ if (!root) {
 
 const session = new ConversationSession({ createAudio: createBrowserAudio, requestSessionUrl });
 
+const hostOrigin = hostOriginFrom(window.location, window.parent !== window);
+const host =
+  hostOrigin === undefined
+    ? undefined
+    : connectToHost({
+        parent: window.parent,
+        hostOrigin,
+        content: root,
+        onOpened: () => {
+          document.getElementById('main')?.focus();
+        },
+        // A hidden panel must not keep the microphone open.
+        onClosed: () => {
+          session.end();
+        },
+      });
+
 createRoot(root).render(
   <StrictMode>
-    <App session={session} messages={messages.en} />
+    <App
+      session={session}
+      messages={messages.en}
+      onClose={
+        host &&
+        (() => {
+          host.close();
+        })
+      }
+    />
   </StrictMode>,
 );
