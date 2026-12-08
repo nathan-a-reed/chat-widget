@@ -28,7 +28,7 @@ flowchart LR
 | `ChatWidget-<Stage>-Data` | Ledger and transcript tables, KMS key, config bucket. Retained and termination-protected in prod. |
 | `ChatWidget-<Stage>-App` | Widget hosting, Session API, agent runtime, dashboard and alarms, kill switch |
 
-Both stacks are empty in the scaffold; resources arrive with CHAT-10.
+The data stack holds its tables, key and bucket; the app stack is still empty, and its resources arrive with CHAT-10.
 
 ```
 widget/             Loader script and conversation frame (React, Vite)
