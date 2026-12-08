@@ -18,11 +18,13 @@ export class ChatWidgetStage extends Stage {
     super(scope, id, props);
     const { environment, config } = props;
     const tags = stackTags(config, environment);
+    const environmentConfig = config.environments[environment];
 
     this.data = new DataStack(this, 'Data', {
       stackName: stackName(environment, 'Data'),
       tags,
-      terminationProtection: config.environments[environment].retainData,
+      terminationProtection: environmentConfig.retainData,
+      environmentConfig,
     });
     this.app = new AppStack(this, 'App', {
       stackName: stackName(environment, 'App'),
