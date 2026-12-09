@@ -28,7 +28,9 @@ flowchart LR
 | `ChatWidget-<Stage>-Data` | Ledger and transcript tables, KMS key, config bucket. Retained and termination-protected in prod. |
 | `ChatWidget-<Stage>-App` | Widget hosting, Session API, agent runtime, dashboard and alarms, kill switch |
 
-The app stack holds the agent runtime with its image, role and guardrail, and the kill switch parameter. Widget hosting, the Session API, and the dashboard and alarms arrive with their stories.
+The app stack holds the agent runtime with its image, role and guardrail, the kill switch parameter, and the Session API: an API Gateway HTTP API with a throttled stage in front of the `start_session` Lambda function. Until widget hosting (CHAT-23) routes `/api/*` to it through CloudFront, the API is reachable only at its own endpoint, a stack output. Widget hosting and the dashboard and alarms arrive with their stories.
+
+Sites that may embed the widget are listed per environment in `infra/lib/sites.ts`; adding a site means adding an entry there. Site keys name the environment and the site: `pk_test_<site>` in test, `pk_live_<site>` in prod.
 
 ```
 widget/             Loader script and conversation frame (React, Vite)
@@ -111,7 +113,7 @@ cd infra && npm run format:check && npm run lint && npm run typecheck && npm tes
 cd infra && TEST_ACCOUNT_ID=444455556666 PROD_ACCOUNT_ID=777788889999 npm run synth
 ```
 
-Synthesis needs an account ID per environment; the example values above are enough to check templates and cdk-nag.
+Synthesis needs an account ID per environment; the example values above are enough to check templates and cdk-nag. It also bundles the Lambda functions with uv, which installs their `arm64` wheels without Docker, so uv must be on the PATH. `npm test` skips bundling.
 
 ## Deployment
 
