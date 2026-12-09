@@ -58,6 +58,8 @@ Each project installs and runs on its own. Format, lint, type check, and tests m
 | `cd agent && uv sync --locked` | Install the agent and its development tools |
 | `cd agent && uv run ruff format --check && uv run ruff check && uv run mypy` | Format, lint, type check |
 | `cd agent && uv run pytest` | Agent tests |
+| `cd functions && uv sync --locked` | Install the Lambda functions and their development tools |
+| `cd functions && uv run ruff format --check && uv run ruff check && uv run mypy && uv run pytest` | Format, lint, type check, and test the functions |
 | `cd infra && npm ci` | Install the CDK app |
 | `cd infra && npm run format:check && npm run lint && npm run typecheck` | Prettier, ESLint, TypeScript |
 | `cd infra && npm test` | CDK assertion tests and cdk-nag |
@@ -77,13 +79,14 @@ widget/src/styles/  Design tokens and base styles copied from portfolio-site
 widget/src/i18n/    Every string the frame and the loader show, by locale
 widget/mock-agent/  Local agent that speaks the protocol, for development and tests
 agent/              AgentCore Runtime container (Python)
+functions/          Session API Lambda (Python): start_session handler, service, adapters
 agent/src/chat_agent/  main (app and adapters), conversation (session lifecycle), translator, model_stream, meter, ledger, controls, config
 protocol/           JSON Schema for the WebSocket messages, shared examples, protocol notes
 infra/              CDK app: bin/app.ts, lib/config.ts, lib/stages, lib/stacks, lib/constructs, test
 docs/adr/           Architecture decision records
 ```
 
-Still to come, in the stories that need them: `functions/` (Session API Lambda), `config/` (site registry, agent definitions, prompts), and `tools/` (transcript CLI).
+Still to come, in the stories that need them: `config/` (agent definitions, prompts) and `tools/` (transcript CLI).
 
 Rules:
 
@@ -94,6 +97,8 @@ Rules:
 - `protocol/conversation.schema.json` is the contract between widget and agent ([ADR 0003](docs/adr/0003-protocol-schema-validation.md)). Change the schema, `protocol/examples.json`, `widget/src/protocol/messages.ts`, and `agent/src/chat_agent/protocol.py` together.
 - The browser validates messages only with code generated at build time by `widget/protocol-validators.ts`; never compile schemas at runtime in the frame, since the CSP forbids `unsafe-eval`.
 - The agent reads the schema from `protocol/` beside `agent/`, so its container image must keep that layout. `agent/Dockerfile` builds from the repository root, and the root `.dockerignore` lists the only files it copies.
+- The Session API (`POST /api/session`) is called by the frame from the widget's own origin, so it checks the `Origin` header against the widget origin and the body's `hostOrigin` against the site's allowed origins. `functions/src/start_session/handler.py` documents the request and responses; `widget/src/frame/session-url.ts` is the other side. Change them together.
+- The Session API writes the ledger items the agent reads (`agent/src/chat_agent/ledger.py`); the two copies of the counter update stay identical until CHAT-11 extracts a shared ledger.
 - `conversation.py` depends only on protocols (`ModelStream`, `Ledger`, `KillSwitch`, `ContentFilter`, `Clock`); AWS clients are built in `main.py`. Tests replace them with the fakes in `agent/tests/fakes.py`.
 - AgentCore uses L1 constructs (`CfnRuntime`) wrapped in `VoiceAgentRuntime`, not the alpha module. The image builds from the repository root with `agent/Dockerfile`; a file the image needs must also be listed in the root `.dockerignore`, which CDK applies when it copies the build context.
 - The kill switch is a Parameter Store parameter in the app stack; any value other than `on` leaves the widget running.
@@ -114,7 +119,7 @@ Rules:
 
 ## Testing
 
-- Location and naming: `widget/src/**/*.test.ts(x)`, `widget/mock-agent/*.test.ts`, `agent/tests/**/test_*.py`, `infra/test/**/*.test.ts`
+- Location and naming: `widget/src/**/*.test.ts(x)`, `widget/mock-agent/*.test.ts`, `agent/tests/**/test_*.py`, `functions/tests/test_*.py` (events in `functions/tests/fixtures/events/`), `infra/test/**/*.test.ts`
 - Contract: both sides run every example in `protocol/examples.json` through their validator; widget tests that need an agent start `startMockAgent` in-process on port 0
 - Widget tests run in Node; component tests opt into jsdom with `// @vitest-environment jsdom` and use the `ws` client, since jsdom's WebSocket fails under Vitest. `FakeAudio` stands in for the browser audio
 - Requirements: as defined in `docs/standards/engineering.md` and `docs/standards/frontend.md`
@@ -129,7 +134,7 @@ Rules:
 
 ## Pull requests
 
-- Required CI checks: `PR hygiene / PR hygiene`, `CI / Widget`, `CI / Agent`, `CI / Infrastructure`
+- Required CI checks: `PR hygiene / PR hygiene`, `CI / Widget`, `CI / Agent`, `CI / Functions`, `CI / Infrastructure`
 - Merge strategy: squash merge
 
 ## Confluence page map

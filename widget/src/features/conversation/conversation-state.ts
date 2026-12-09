@@ -6,6 +6,7 @@ export type Failure =
   | 'audio_unavailable'
   | 'microphone_unavailable'
   | 'connection_failed'
+  | 'site_not_allowed'
   | 'connection_lost'
   | 'unexpected_message';
 

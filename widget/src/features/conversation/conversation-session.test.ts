@@ -6,6 +6,7 @@ import { startMockAgent, type MockAgent } from '../../../mock-agent/server.ts';
 import { ConversationSession } from './conversation-session.ts';
 import type { ConversationState } from './conversation-state.ts';
 import { FakeAudio } from './fake-audio.ts';
+import { SessionRefused } from './session-refused.ts';
 
 const replyAudio = tone(0.5, 440, outputSampleRate);
 const speech = tone(0.5, 220, inputSampleRate);
@@ -188,6 +189,30 @@ describe('conversation session without an agent', () => {
     expect(await until(session, 'error')).toEqual({
       status: 'error',
       failure: 'connection_failed',
+    });
+    expect(audio.closed).toBe(true);
+  });
+
+  it('shows the limit that refused the session and releases the microphone', async () => {
+    const audio = new FakeAudio();
+    const session = new ConversationSession({
+      createAudio: () => audio,
+      requestSessionUrl: () =>
+        Promise.reject(
+          new SessionRefused({
+            type: 'limit-reached',
+            limit: 'global_month',
+            resetsAt: '2027-01-01T00:00:00Z',
+          }),
+        ),
+    });
+
+    session.start();
+
+    expect(await until(session, 'limit-reached')).toEqual({
+      status: 'limit-reached',
+      limit: 'global_month',
+      resetsAt: '2027-01-01T00:00:00Z',
     });
     expect(audio.closed).toBe(true);
   });

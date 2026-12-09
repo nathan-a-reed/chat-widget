@@ -6,16 +6,18 @@ import { messages } from '../i18n/messages.ts';
 import '../styles/frame.css';
 import { App } from './App.tsx';
 import { connectToHost, hostOriginFrom } from './host-connection.ts';
-import { requestSessionUrl } from './session-url.ts';
+import { sessionUrlRequester } from './session-url.ts';
 
 const root = document.getElementById('root');
 if (!root) {
   throw new Error('frame.html has no #root element');
 }
 
-const session = new ConversationSession({ createAudio: createBrowserAudio, requestSessionUrl });
-
 const hostOrigin = hostOriginFrom(window.location, window.parent !== window);
+const session = new ConversationSession({
+  createAudio: createBrowserAudio,
+  requestSessionUrl: sessionUrlRequester(hostOrigin),
+});
 const host =
   hostOrigin === undefined
     ? undefined

@@ -68,6 +68,7 @@ export const en: Messages = {
     connection_failed:
       'Could not connect to the voice service. Check your connection and try again.',
     connection_lost: 'The connection was lost. Start again.',
+    site_not_allowed: 'Voice chat is not set up for this site.',
     unexpected_message: tryLater,
   },
   actions: {

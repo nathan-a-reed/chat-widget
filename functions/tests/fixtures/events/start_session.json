@@ -1,0 +1,31 @@
+{
+  "version": "2.0",
+  "routeKey": "POST /api/session",
+  "rawPath": "/api/session",
+  "rawQueryString": "",
+  "headers": {
+    "content-type": "application/json",
+    "origin": "https://chat.example.com",
+    "host": "chat.example.com"
+  },
+  "requestContext": {
+    "accountId": "111122223333",
+    "apiId": "example",
+    "domainName": "chat.example.com",
+    "domainPrefix": "chat",
+    "http": {
+      "method": "POST",
+      "path": "/api/session",
+      "protocol": "HTTP/1.1",
+      "sourceIp": "192.0.2.10",
+      "userAgent": "Mozilla/5.0"
+    },
+    "requestId": "request-1",
+    "routeKey": "POST /api/session",
+    "stage": "$default",
+    "time": "15/Dec/2026:12:00:00 +0000",
+    "timeEpoch": 1797336000000
+  },
+  "body": "{\"siteKey\":\"pk_test_example\",\"agent\":\"guide\",\"hostOrigin\":\"https://www.example.com\"}",
+  "isBase64Encoded": false
+}

@@ -1,0 +1,42 @@
+[project]
+name = "chat-functions"
+version = "0.0.0"
+description = "Lambda functions for the chat widget: the Session API"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "aws-lambda-powertools[parser]==3.41.0",
+]
+
+[dependency-groups]
+dev = [
+    "bedrock-agentcore",
+    "boto3",
+    "boto3-stubs[dynamodb,ssm]",
+    "mypy",
+    "pytest",
+    "ruff",
+]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = ["start_session"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["bedrock_agentcore.*"]
+follow_untyped_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
