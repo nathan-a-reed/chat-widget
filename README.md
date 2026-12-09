@@ -46,6 +46,7 @@ docs/standards/     Synced from engineering-standards
 ## Key decisions
 
 - **Decisions are recorded as ADRs** in [`docs/adr/`](docs/adr), starting with [0001](docs/adr/0001-record-architecture-decisions.md). The design page lists the records the MVP still needs.
+- **Host pages embed the widget with a loader script that opens an iframe on the widget's origin** ([ADR 0005](docs/adr/0005-loader-and-iframe-embed-model.md)), so the conversation and session URLs stay out of the host page. The frame's `frame-ancestors` lists each site's allowed origins.
 - **The widget frame uses React and Vite** ([ADR 0002](docs/adr/0002-widget-frame-with-react-and-vite.md)); the loader stays plain TypeScript.
 - **One JSON Schema is the contract between widget and agent** ([ADR 0003](docs/adr/0003-protocol-schema-validation.md)): Ajv validators compiled at build time in the browser, jsonschema in the agent, and shared examples that both test suites check. See [`protocol/README.md`](protocol/README.md).
 - **The agent streams to Nova Sonic with the Bedrock Runtime Smithy SDK and serves AgentCore Runtime through `bedrock-agentcore`** ([ADR 0004](docs/adr/0004-agent-runtime-dependencies.md)). It charges the usage ledger ahead of use, checks the kill switch, and checks visitor transcripts with a guardrail.

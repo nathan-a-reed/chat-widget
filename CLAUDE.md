@@ -110,7 +110,7 @@ Rules:
 - `widget/src/styles/tokens/` and `base/` are unchanged copies from `portfolio-site`; change them there and copy again until CHAT-27 extracts a shared package.
 - UI strings live in `widget/src/i18n/messages.ts` (frame) and `loader-messages.ts` (loader), never inline in components.
 - The loader runs on other people's pages: plain TypeScript with no runtime dependencies, built as one classic script, under 5 KB gzipped (`npm run check:size` in CI). It draws into a closed shadow root and styles it with a constructed stylesheet, since host CSPs may forbid inline styles.
-- The loader and frame exchange only the messages in `widget/src/embed/embed-messages.ts`, each side checking the other's origin and window. The frame learns the host origin from its `host` query parameter; the per-site `frame-ancestors` from the design's site registry is what stops other sites from framing it.
+- The loader and frame exchange only the messages in `widget/src/embed/embed-messages.ts`, each side checking the other's origin and window. The frame learns the host origin from its `host` query parameter; the per-site `frame-ancestors` from the site registry is what stops other sites from framing it ([ADR 0005](docs/adr/0005-loader-and-iframe-embed-model.md)).
 - The mock agent is in `widget/` rather than `tools/` because it is TypeScript that reuses the widget's protocol code and only the widget's tests use it.
 
 ## Conventions
@@ -154,4 +154,4 @@ When asked for a Confluence update, these are the pages to change:
 
 ## Overrides of standards
 
-None.
+- `docs/standards/security.md` says every CSP sets `frame-ancestors 'none'`. The widget frame must be embedded in host pages, so its responses list the allowed origins of the site key in the frame's URL, from `infra/lib/sites.ts`, and `'none'` for an unknown key. Every other response keeps `'none'` ([ADR 0005](docs/adr/0005-loader-and-iframe-embed-model.md)).
