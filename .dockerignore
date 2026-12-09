@@ -1,5 +1,7 @@
 # Only the agent image builds from the repository root; send it nothing else.
 *
+# CDK copies the context before building, so the Dockerfile itself must be kept.
+!agent/Dockerfile
 !agent/pyproject.toml
 !agent/uv.lock
 !agent/.python-version

@@ -29,6 +29,9 @@ export class ChatWidgetStage extends Stage {
     this.app = new AppStack(this, 'App', {
       stackName: stackName(environment, 'App'),
       tags,
+      environmentConfig,
+      agent: config.agent,
+      ledgerTable: this.data.ledgerTable,
     });
   }
 }
