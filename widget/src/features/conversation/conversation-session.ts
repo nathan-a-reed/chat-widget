@@ -15,10 +15,14 @@ import {
   type ConversationEvent,
   type ConversationState,
 } from './conversation-state.ts';
+import { SessionRefused } from './session-refused.ts';
 
 export interface ConversationSessionOptions {
   readonly createAudio: CreateAudio;
-  /** Resolves the single-use WebSocket URL for a new conversation. */
+  /**
+   * Resolves the single-use WebSocket URL for a new conversation. Rejects with
+   * `SessionRefused` when the visitor should see why.
+   */
   readonly requestSessionUrl: () => Promise<string>;
 }
 
@@ -104,8 +108,13 @@ export class ConversationSession {
     let url: string;
     try {
       url = await this.options.requestSessionUrl();
-    } catch {
-      this.handle(attempt, { type: 'failed', failure: 'connection_failed' });
+    } catch (error) {
+      this.handle(
+        attempt,
+        error instanceof SessionRefused
+          ? error.event
+          : { type: 'failed', failure: 'connection_failed' },
+      );
       return;
     }
     if (this.attempt !== attempt) {
