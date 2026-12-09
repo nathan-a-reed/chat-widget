@@ -63,7 +63,7 @@ Each project installs and runs on its own. Format, lint, type check, and tests m
 | `cd infra && npm ci` | Install the CDK app |
 | `cd infra && npm run format:check && npm run lint && npm run typecheck` | Prettier, ESLint, TypeScript |
 | `cd infra && npm test` | CDK assertion tests and cdk-nag |
-| `cd infra && npm run synth` | `cdk synth` of every stage; needs `TEST_ACCOUNT_ID` or `PROD_ACCOUNT_ID` |
+| `cd infra && npm run synth` | `cdk synth` of every stage; needs `TEST_ACCOUNT_ID` or `PROD_ACCOUNT_ID`, and uv to bundle the functions |
 
 ## Architecture
 
@@ -97,6 +97,8 @@ Rules:
 - `protocol/conversation.schema.json` is the contract between widget and agent ([ADR 0003](docs/adr/0003-protocol-schema-validation.md)). Change the schema, `protocol/examples.json`, `widget/src/protocol/messages.ts`, and `agent/src/chat_agent/protocol.py` together.
 - The browser validates messages only with code generated at build time by `widget/protocol-validators.ts`; never compile schemas at runtime in the frame, since the CSP forbids `unsafe-eval`.
 - The agent reads the schema from `protocol/` beside `agent/`, so its container image must keep that layout. `agent/Dockerfile` builds from the repository root, and the root `.dockerignore` lists the only files it copies.
+- Sites that may use the widget are listed per environment in `infra/lib/sites.ts` and passed to the Session API as `SITES`. Keys are `pk_test_<site>` and `pk_live_<site>`.
+- Lambda functions are bundled by `infra/lib/constructs/python-function-code.ts` with uv, not Docker or the alpha Python construct. Tests skip bundling.
 - The Session API (`POST /api/session`) is called by the frame from the widget's own origin, so it checks the `Origin` header against the widget origin and the body's `hostOrigin` against the site's allowed origins. `functions/src/start_session/handler.py` documents the request and responses; `widget/src/frame/session-url.ts` is the other side. Change them together.
 - The Session API writes the ledger items the agent reads (`agent/src/chat_agent/ledger.py`); the two copies of the counter update stay identical until CHAT-11 extracts a shared ledger.
 - `conversation.py` depends only on protocols (`ModelStream`, `Ledger`, `KillSwitch`, `ContentFilter`, `Clock`); AWS clients are built in `main.py`. Tests replace them with the fakes in `agent/tests/fakes.py`.

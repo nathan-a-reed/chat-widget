@@ -1,3 +1,5 @@
+import { RetentionDays } from 'aws-cdk-lib/aws-logs';
+
 export type EnvironmentName = 'test' | 'prod';
 
 /** Settings that differ between environments. */
@@ -6,6 +8,17 @@ export interface EnvironmentConfig {
   readonly retainData: boolean;
   /** Ledger spend allowed across all sites in a calendar month, in USD. */
   readonly globalMonthlyCapUsd: number;
+  /** Origin the widget is served from; the frame calls the Session API from it. */
+  readonly widgetOrigin: string;
+  readonly logRetention: RetentionDays;
+}
+
+/** Limits on `POST /api/session` across all callers, before any check or charge. */
+export interface SessionApiConfig {
+  /** Steady requests per second. */
+  readonly rateLimit: number;
+  /** Requests allowed at once above the steady rate. */
+  readonly burstLimit: number;
 }
 
 /** USD per million tokens of each kind that Nova Sonic reports. */
@@ -43,6 +56,7 @@ export interface ChatWidgetConfig {
   readonly accounts: Readonly<Partial<Record<EnvironmentName, string>>>;
   readonly environments: Readonly<Record<EnvironmentName, EnvironmentConfig>>;
   readonly agent: AgentConfig;
+  readonly sessionApi: SessionApiConfig;
 }
 
 export const accountIdVariables: Readonly<Record<EnvironmentName, string>> = {
@@ -89,8 +103,18 @@ export function loadConfig(variables: Variables): ChatWidgetConfig {
     region: 'us-east-1',
     accounts,
     environments: {
-      test: { retainData: false, globalMonthlyCapUsd: 3 },
-      prod: { retainData: true, globalMonthlyCapUsd: 25 },
+      test: {
+        retainData: false,
+        globalMonthlyCapUsd: 3,
+        widgetOrigin: 'https://chat.test.nathanreed.dev',
+        logRetention: RetentionDays.ONE_MONTH,
+      },
+      prod: {
+        retainData: true,
+        globalMonthlyCapUsd: 25,
+        widgetOrigin: 'https://chat.nathanreed.dev',
+        logRetention: RetentionDays.THREE_MONTHS,
+      },
     },
     agent: {
       modelId: 'amazon.nova-2-sonic-v1:0',
@@ -102,6 +126,9 @@ export function loadConfig(variables: Variables): ChatWidgetConfig {
       maxConversationSeconds: 600,
       idleSeconds: 60,
     },
+    // A visitor starts one session per conversation, so a handful a second is generous; the
+    // ledger's caps bound cost, and this bounds how fast a script can try.
+    sessionApi: { rateLimit: 5, burstLimit: 10 },
   };
 }
 

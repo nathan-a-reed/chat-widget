@@ -3,6 +3,7 @@ import type { Construct } from 'constructs';
 import { stackName, stackTags, type ChatWidgetConfig, type EnvironmentName } from '../config.ts';
 import { AppStack } from '../stacks/app-stack.ts';
 import { DataStack } from '../stacks/data-stack.ts';
+import { sites } from '../sites.ts';
 
 export interface ChatWidgetStageProps extends StageProps {
   readonly environment: EnvironmentName;
@@ -31,6 +32,8 @@ export class ChatWidgetStage extends Stage {
       tags,
       environmentConfig,
       agent: config.agent,
+      sessionApi: config.sessionApi,
+      sites: sites[environment],
       ledgerTable: this.data.ledgerTable,
     });
   }

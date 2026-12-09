@@ -1,16 +1,21 @@
 import { fileURLToPath } from 'node:url';
-import { Stack, type StackProps } from 'aws-cdk-lib';
+import { RemovalPolicy, Stack, type StackProps } from 'aws-cdk-lib';
 import type { ITable } from 'aws-cdk-lib/aws-dynamodb';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
-import type { AgentConfig, EnvironmentConfig } from '../config.ts';
+import type { AgentConfig, EnvironmentConfig, SessionApiConfig } from '../config.ts';
+import { SessionApi } from '../constructs/session-api.ts';
 import { VoiceAgentRuntime } from '../constructs/voice-agent-runtime.ts';
+import type { SiteConfig } from '../sites.ts';
 
 const repositoryRoot = fileURLToPath(new URL('../../../', import.meta.url));
+const functionsDirectory = fileURLToPath(new URL('../../../functions/', import.meta.url));
 
 export interface AppStackProps extends StackProps {
   readonly environmentConfig: EnvironmentConfig;
   readonly agent: AgentConfig;
+  readonly sessionApi: SessionApiConfig;
+  readonly sites: readonly SiteConfig[];
   readonly ledgerTable: ITable;
 }
 
@@ -22,6 +27,7 @@ export class AppStack extends Stack {
   /** Set to `on` to pause every conversation and refuse new ones. */
   public readonly killSwitch: StringParameter;
   public readonly voiceAgent: VoiceAgentRuntime;
+  public readonly sessionApi: SessionApi;
 
   constructor(scope: Construct, id: string, props: AppStackProps) {
     super(scope, id, props);
@@ -37,6 +43,22 @@ export class AppStack extends Stack {
       ledgerTable: props.ledgerTable,
       globalMonthlyCapUsd: props.environmentConfig.globalMonthlyCapUsd,
       killSwitch: this.killSwitch,
+    });
+
+    const { environmentConfig } = props;
+    this.sessionApi = new SessionApi(this, 'SessionApi', {
+      functionsDirectory,
+      limits: props.sessionApi,
+      sites: props.sites,
+      widgetOrigin: environmentConfig.widgetOrigin,
+      ledgerTable: props.ledgerTable,
+      globalMonthlyCapUsd: environmentConfig.globalMonthlyCapUsd,
+      chunkUsd: props.agent.usdPerMinute,
+      killSwitch: this.killSwitch,
+      agentRuntimeArn: this.voiceAgent.runtime.attrAgentRuntimeArn,
+      logRetention: environmentConfig.logRetention,
+      // Logs are kept with the data in prod, so a replaced stack does not lose them.
+      removalPolicy: environmentConfig.retainData ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
     });
   }
 }

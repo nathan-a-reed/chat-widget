@@ -1,35 +1,16 @@
-import { Match, Template } from 'aws-cdk-lib/assertions';
+import { Match, type Template } from 'aws-cdk-lib/assertions';
 import { describe, expect, it } from 'vitest';
-import { addChatWidget } from '../lib/chat-widget-app.ts';
-import { loadConfig, type EnvironmentName } from '../lib/config.ts';
-import { createTestApp, exampleVariables } from './fixtures.ts';
-
-const config = loadConfig(exampleVariables);
-
-function appTemplate(environment: EnvironmentName): Template {
-  const stack = addChatWidget(createTestApp(), config)[environment]?.app;
-  if (!stack) {
-    throw new Error(`No ${environment} stage`);
-  }
-  return Template.fromStack(stack);
-}
-
-interface Statement {
-  Action: string | string[];
-  Resource: unknown;
-}
+import {
+  appTemplate,
+  config,
+  rolePolicyStatements,
+  statementsWithActionPrefix,
+  type Statement,
+} from './templates.ts';
+import { exampleVariables } from './fixtures.ts';
 
 function agentPolicyStatements(template: Template): Statement[] {
-  const policies = Object.values(template.findResources('AWS::IAM::Policy'));
-  expect(policies).toHaveLength(1);
-  return (policies[0] as { Properties: { PolicyDocument: { Statement: Statement[] } } }).Properties
-    .PolicyDocument.Statement;
-}
-
-function statementsWithActionPrefix(statements: Statement[], prefix: string): Statement[] {
-  return statements.filter((statement) =>
-    [statement.Action].flat().some((action) => action.startsWith(prefix)),
-  );
+  return rolePolicyStatements(template, 'VoiceAgentRole');
 }
 
 function runtimeVariables(template: Template): Record<string, unknown> {

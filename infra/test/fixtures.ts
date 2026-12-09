@@ -16,11 +16,14 @@ const cdkJson = JSON.parse(readFileSync(new URL('../cdk.json', import.meta.url),
   context: Record<string, unknown>;
 };
 
-/** App configured like `cdk synth`, with the feature flags from `cdk.json`. */
+/**
+ * App configured like `cdk synth`, with the feature flags from `cdk.json`. Asset bundling is
+ * skipped, so tests need neither uv nor Docker; `npm run synth` bundles.
+ */
 export function createTestApp(props: AppProps = {}): App {
   return new App({
     analyticsReporting: true,
     ...props,
-    context: { ...cdkJson.context, ...props.context },
+    context: { ...cdkJson.context, 'aws:cdk:bundling-stacks': [], ...props.context },
   });
 }
