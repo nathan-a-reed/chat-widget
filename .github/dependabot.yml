@@ -12,7 +12,7 @@ updates:
       include: scope
 
   - package-ecosystem: uv
-    directory: /agent
+    directories: [/agent, /functions]
     schedule:
       interval: weekly
     groups:

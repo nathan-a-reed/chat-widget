@@ -34,6 +34,7 @@ The app stack holds the agent runtime with its image, role and guardrail, and th
 widget/             Loader script and conversation frame (React, Vite)
 widget/mock-agent/  Local agent that speaks the protocol
 agent/              AgentCore Runtime container (Python)
+functions/          Session API Lambda (Python)
 protocol/           WebSocket message schema and shared examples
 infra/              CDK app
 docs/adr/           Architecture decision records
@@ -59,7 +60,7 @@ cd widget && npm ci && npm run dev
 cd widget && npm run mock-agent
 ```
 
-The frame is served at `http://localhost:5173/frame.html` and, in development, talks to the mock agent on `ws://127.0.0.1:8081/ws`, which needs no AWS access. Add `?scenario=<name>` to the frame's URL to try another scenario, such as `frame.html?scenario=limit_reached`; [`protocol/README.md`](protocol/README.md) lists them. To use another agent URL, copy `widget/.env.example` to `widget/.env.local` and change `VITE_AGENT_URL`. Outside development the frame cannot start a conversation until the Session API exists (CHAT-21).
+The frame is served at `http://localhost:5173/frame.html` and, in development, talks to the mock agent on `ws://127.0.0.1:8081/ws`, which needs no AWS access. Add `?scenario=<name>` to the frame's URL to try another scenario, such as `frame.html?scenario=limit_reached`; [`protocol/README.md`](protocol/README.md) lists them. To use another agent URL, copy `widget/.env.example` to `widget/.env.local` and change `VITE_AGENT_URL`. Outside development the frame asks the Session API at `/api/session` on its own origin for each conversation; that route is served once the widget is hosted (CHAT-23).
 
 To try the loader, open `http://127.0.0.1:5173/demo.html`: a stand-in host page that loads the loader from `localhost`, so the page and the frame have different origins, as on a real site. A site embeds the built `dist/loader.js`:
 
@@ -70,6 +71,10 @@ To try the loader, open `http://127.0.0.1:5173/demo.html`: a stand-in host page 
 
 ```bash
 cd agent && uv sync --locked
+```
+
+```bash
+cd functions && uv sync --locked
 ```
 
 The agent needs AWS: Nova Sonic, the ledger table, the kill-switch parameter, and the guardrail, named by the environment variables in `agent/src/chat_agent/config.py`. Its tests use fakes instead. The image builds from the repository root, because it includes the protocol schema:
@@ -84,7 +89,7 @@ cd infra && npm ci
 
 ## Testing
 
-Each project runs its checks on its own; CI runs the same commands on every pull request as `CI / Widget`, `CI / Agent`, and `CI / Infrastructure`.
+Each project runs its checks on its own; CI runs the same commands on every pull request as `CI / Widget`, `CI / Agent`, `CI / Functions`, and `CI / Infrastructure`.
 
 ```bash
 cd widget && npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run check:size
@@ -92,6 +97,10 @@ cd widget && npm run format:check && npm run lint && npm run typecheck && npm te
 
 ```bash
 cd agent && uv run ruff format --check && uv run ruff check && uv run mypy && uv run pytest
+```
+
+```bash
+cd functions && uv run ruff format --check && uv run ruff check && uv run mypy && uv run pytest
 ```
 
 ```bash
