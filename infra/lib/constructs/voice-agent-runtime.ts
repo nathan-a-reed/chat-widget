@@ -20,6 +20,17 @@ export interface VoiceAgentRuntimeProps {
 }
 
 /**
+ * Languages the guardrail's Classic tier filters for content and prompt attacks. The Standard
+ * tier covers more, but needs cross-Region inference outside us-east-1.
+ */
+export const filteredLanguages: readonly string[] = ['en', 'fr', 'es'];
+
+/** Languages a visitor could choose that the guardrail would not filter. */
+export function unfilteredLanguages(languages: readonly string[]): string[] {
+  return languages.filter((language) => !filteredLanguages.includes(language));
+}
+
+/**
  * The voice agent container on AgentCore Runtime, its role, and the guardrail it
  * applies to each visitor transcript. The design keeps AgentCore on L1 constructs
  * wrapped here rather than the alpha module.
@@ -30,6 +41,12 @@ export class VoiceAgentRuntime extends Construct {
 
   constructor(scope: Construct, id: string, props: VoiceAgentRuntimeProps) {
     super(scope, id);
+    const unfiltered = unfilteredLanguages(props.agent.voices.languages);
+    if (unfiltered.length > 0) {
+      throw new Error(
+        `The guardrail does not filter ${unfiltered.join(', ')}; remove those voices from protocol/voices.json.`,
+      );
+    }
     const { region, account } = Stack.of(this);
 
     const image = new DockerImageAsset(this, 'Image', {
