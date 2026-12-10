@@ -32,7 +32,7 @@ async def settle() -> None:
 def make_config(**overrides: Any) -> AgentConfig:
     values: dict[str, Any] = {
         "region": "us-east-1",
-        "model_id": "amazon.nova-2-sonic-v1:0",
+        "model_id": "amazon.nova-2-5-sonic",
         "voice_id": "matthew",
         "system_prompt": "You are a test assistant.",
         "max_duration_seconds": 600,

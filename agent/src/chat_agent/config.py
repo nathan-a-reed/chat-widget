@@ -92,7 +92,7 @@ def _token_prices(raw: str) -> TokenPrices:
 def load_config(variables: Mapping[str, str]) -> AgentConfig:
     return AgentConfig(
         region=variables.get("AWS_REGION", "us-east-1"),
-        model_id=variables.get("MODEL_ID", "amazon.nova-2-sonic-v1:0"),
+        model_id=variables.get("MODEL_ID", "amazon.nova-2-5-sonic"),
         voice_id=variables.get("VOICE_ID", "matthew"),
         system_prompt=variables.get("SYSTEM_PROMPT") or DEFAULT_SYSTEM_PROMPT,
         max_duration_seconds=_positive_int(variables, "MAX_DURATION_SECONDS", 600),
