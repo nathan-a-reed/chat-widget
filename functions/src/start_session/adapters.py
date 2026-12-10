@@ -15,7 +15,7 @@ from start_session.service import next_period_start
 
 if TYPE_CHECKING:
     from mypy_boto3_dynamodb.client import DynamoDBClient
-    from mypy_boto3_dynamodb.type_defs import TransactWriteItemTypeDef
+    from mypy_boto3_dynamodb.type_defs import AttributeValueTypeDef, TransactWriteItemTypeDef
 
 GLOBAL_COUNTER_KEY = "global#all"
 SESSION_SORT_KEY = "session"
@@ -28,20 +28,31 @@ SESSION_HEADER = "X-Amzn-Bedrock-AgentCore-Runtime-Session-Id"
 
 class DynamoDbLedger:
     """Writes the items `agent/src/chat_agent/ledger.py` reads: the global monthly counter
-    `global#all` / `YYYY-MM` and the session record `session#<id>` / `session`."""
+    `global#all` / `YYYY-MM` and the session record `session#<id>` / `session`, with the
+    visitor's `voiceId` when they chose one."""
 
     def __init__(self, client: "DynamoDBClient", table_name: str, monthly_cap: Decimal) -> None:
         self._client = client
         self._table = table_name
         self._monthly_cap = monthly_cap
 
-    def reserve(self, session_id: str, amount: Decimal, now: datetime) -> bool:
+    def reserve(self, session_id: str, amount: Decimal, now: datetime, voice: str | None) -> bool:
         # DynamoDB conditions cannot add, so the counter must not exceed cap minus the charge.
         limit = self._monthly_cap - amount
         if limit < 0:
             return False
         period = now.astimezone(UTC).strftime("%Y-%m")
         expires_at = int(next_period_start(now).timestamp()) + RETENTION_DAYS * 86_400
+        session: dict[str, AttributeValueTypeDef] = {
+            "pk": {"S": f"session#{session_id}"},
+            "sk": {"S": SESSION_SORT_KEY},
+            "status": {"S": "reserved"},
+            "chargedUsd": {"N": str(amount)},
+            "chargePeriod": {"S": period},
+            "expiresAt": {"N": str(expires_at)},
+        }
+        if voice is not None:
+            session["voiceId"] = {"S": voice}
         items: list[TransactWriteItemTypeDef] = [
             {
                 "Update": {
@@ -61,14 +72,7 @@ class DynamoDbLedger:
             {
                 "Put": {
                     "TableName": self._table,
-                    "Item": {
-                        "pk": {"S": f"session#{session_id}"},
-                        "sk": {"S": SESSION_SORT_KEY},
-                        "status": {"S": "reserved"},
-                        "chargedUsd": {"N": str(amount)},
-                        "chargePeriod": {"S": period},
-                        "expiresAt": {"N": str(expires_at)},
-                    },
+                    "Item": session,
                     "ConditionExpression": "attribute_not_exists(pk)",
                 }
             },

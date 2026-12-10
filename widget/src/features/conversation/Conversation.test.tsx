@@ -6,6 +6,7 @@ import { WebSocket } from 'ws';
 import { inputSampleRate, outputSampleRate, tone } from '../../../mock-agent/audio.ts';
 import { startMockAgent, type MockAgent } from '../../../mock-agent/server.ts';
 import { en } from '../../i18n/messages.ts';
+import { VoicePreference } from '../voice/voice-preference.ts';
 import { ConversationSession } from './conversation-session.ts';
 import { Conversation } from './Conversation.tsx';
 import { FakeAudio } from './fake-audio.ts';
@@ -29,13 +30,13 @@ describe('Conversation', () => {
     vi.unstubAllGlobals();
   });
 
-  function renderConversation(audio: FakeAudio, scenario?: string) {
+  function renderConversation(audio: FakeAudio, scenario?: string, voice?: VoicePreference) {
     const url = scenario === undefined ? agent.url : `${agent.url}?scenario=${scenario}`;
     const session = new ConversationSession({
       createAudio: () => audio,
       requestSessionUrl: () => Promise.resolve(url),
     });
-    render(<Conversation session={session} messages={en} />);
+    render(<Conversation session={session} messages={en} voice={voice} />);
   }
 
   function status() {
@@ -54,6 +55,21 @@ describe('Conversation', () => {
 
     expect(await screen.findByRole('button', { name: en.actions.startAgain })).toBeDefined();
     expect(status()).toBe(en.ended.visitor_ended);
+  });
+
+  it('offers a choice of voice only between conversations', async () => {
+    const user = userEvent.setup();
+    renderConversation(new FakeAudio(), undefined, new VoicePreference(undefined));
+    const picker = () => screen.queryByRole('combobox', { name: en.voice.label });
+    expect(picker()).not.toBeNull();
+
+    await user.click(screen.getByRole('button', { name: en.actions.start }));
+    const end = await screen.findByRole('button', { name: en.actions.end });
+    expect(picker()).toBeNull();
+    await user.click(end);
+
+    await screen.findByRole('button', { name: en.actions.startAgain });
+    expect(picker()).not.toBeNull();
   });
 
   it('explains a blocked microphone and offers to try again', async () => {

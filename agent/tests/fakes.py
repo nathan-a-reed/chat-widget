@@ -34,6 +34,7 @@ def make_config(**overrides: Any) -> AgentConfig:
         "region": "us-east-1",
         "model_id": "amazon.nova-2-5-sonic",
         "voice_id": "matthew",
+        "voices": frozenset({"matthew", "lupe"}),
         "system_prompt": "You are a test assistant.",
         "max_duration_seconds": 600,
         "idle_seconds": 60,
@@ -119,9 +120,11 @@ class FakeLedger:
         cap: Decimal = Decimal("25"),
         first_chunk: Decimal = Decimal("0.05"),
         status: str = "reserved",
+        voice_id: str | None = None,
     ) -> None:
         self.cap = cap
         self.status = status
+        self.voice_id = voice_id
         self.charged = first_chunk
         self.spent = first_chunk
         self.used: Decimal | None = None
@@ -131,7 +134,7 @@ class FakeLedger:
         if self.status != "reserved":
             return None
         self.status = "connected"
-        return Session(session_id, self.charged, "2026-12")
+        return Session(session_id, self.charged, "2026-12", self.voice_id)
 
     async def charge(self, session: Session, amount: Decimal, now: datetime) -> Session | None:
         if self.spent + amount > self.cap:

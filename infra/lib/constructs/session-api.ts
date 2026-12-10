@@ -25,6 +25,8 @@ export interface SessionApiProps {
   readonly functionsDirectory: string;
   readonly limits: SessionApiConfig;
   readonly sites: readonly SiteConfig[];
+  /** Voice IDs a visitor may choose. */
+  readonly voices: readonly string[];
   readonly widgetOrigin: string;
   readonly ledgerTable: ITable;
   readonly globalMonthlyCapUsd: number;
@@ -70,6 +72,7 @@ export class SessionApi extends Construct {
         AGENT_RUNTIME_ARN: props.agentRuntimeArn,
         WIDGET_ORIGIN: props.widgetOrigin,
         SITES: JSON.stringify(props.sites),
+        VOICES: JSON.stringify(props.voices),
       },
     });
     // The transaction updates the global counter and puts the session record.

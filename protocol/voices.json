@@ -1,0 +1,141 @@
+{
+  "defaultVoice": "matthew",
+  "languages": [
+    {
+      "name": "English (US)",
+      "locales": ["en-US"],
+      "voices": [
+        {
+          "id": "tiffany",
+          "name": "Tiffany",
+          "style": "feminine",
+          "polyglot": true
+        },
+        {
+          "id": "matthew",
+          "name": "Matthew",
+          "style": "masculine",
+          "polyglot": true
+        }
+      ]
+    },
+    {
+      "name": "English (UK)",
+      "locales": ["en-GB"],
+      "voices": [
+        {
+          "id": "amy",
+          "name": "Amy",
+          "style": "feminine"
+        }
+      ]
+    },
+    {
+      "name": "English (Australia)",
+      "locales": ["en-AU"],
+      "voices": [
+        {
+          "id": "olivia",
+          "name": "Olivia",
+          "style": "feminine"
+        }
+      ]
+    },
+    {
+      "name": "English (India) and Hindi",
+      "locales": ["en-IN", "hi-IN"],
+      "voices": [
+        {
+          "id": "kiara",
+          "name": "Kiara",
+          "style": "feminine"
+        },
+        {
+          "id": "arjun",
+          "name": "Arjun",
+          "style": "masculine"
+        }
+      ]
+    },
+    {
+      "name": "French",
+      "locales": ["fr-FR"],
+      "voices": [
+        {
+          "id": "ambre",
+          "name": "Ambre",
+          "style": "feminine"
+        },
+        {
+          "id": "florian",
+          "name": "Florian",
+          "style": "masculine"
+        }
+      ]
+    },
+    {
+      "name": "Italian",
+      "locales": ["it-IT"],
+      "voices": [
+        {
+          "id": "beatrice",
+          "name": "Beatrice",
+          "style": "feminine"
+        },
+        {
+          "id": "lorenzo",
+          "name": "Lorenzo",
+          "style": "masculine"
+        }
+      ]
+    },
+    {
+      "name": "German",
+      "locales": ["de-DE"],
+      "voices": [
+        {
+          "id": "tina",
+          "name": "Tina",
+          "style": "feminine"
+        },
+        {
+          "id": "lennart",
+          "name": "Lennart",
+          "style": "masculine"
+        }
+      ]
+    },
+    {
+      "name": "Spanish (US)",
+      "locales": ["es-US"],
+      "voices": [
+        {
+          "id": "lupe",
+          "name": "Lupe",
+          "style": "feminine"
+        },
+        {
+          "id": "carlos",
+          "name": "Carlos",
+          "style": "masculine"
+        }
+      ]
+    },
+    {
+      "name": "Portuguese (Brazil)",
+      "locales": ["pt-BR"],
+      "voices": [
+        {
+          "id": "carolina",
+          "name": "Carolina",
+          "style": "feminine"
+        },
+        {
+          "id": "leo",
+          "name": "Leo",
+          "style": "masculine"
+        }
+      ]
+    }
+  ]
+}

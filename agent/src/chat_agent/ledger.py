@@ -5,7 +5,8 @@ Items, keyed by the table's ``pk`` and ``sk``:
 - Session record ``session#<runtime session id>`` / ``session``. The Session API (CHAT-21)
   creates it with ``status`` ``reserved`` after charging the first chunk, and sets
   ``chargedUsd`` (dollars charged to the counters for this session so far), ``chargePeriod``
-  (the ``YYYY-MM`` month of the latest charge) and ``expiresAt``. The agent moves it to
+  (the ``YYYY-MM`` month of the latest charge), ``expiresAt``, and ``voiceId`` when the
+  visitor chose a voice. The agent moves it to
   ``connected`` once, charges further chunks, and at the end sets ``ended`` and ``usedUsd``.
 - Global monthly counter ``global#all`` / ``YYYY-MM``: ``spentUsd`` and ``expiresAt``.
 """
@@ -32,6 +33,8 @@ class Session:
     session_id: str
     charged_usd: Decimal
     charge_period: str
+    #: The voice the visitor chose, or None for the default.
+    voice_id: str | None = None
 
 
 class Ledger(Protocol):
@@ -103,6 +106,7 @@ class DynamoDbLedger:
             session_id=session_id,
             charged_usd=Decimal(item["chargedUsd"]["N"]),
             charge_period=item["chargePeriod"]["S"],
+            voice_id=item["voiceId"]["S"] if "voiceId" in item else None,
         )
 
     async def charge(self, session: Session, amount: Decimal, now: datetime) -> Session | None:

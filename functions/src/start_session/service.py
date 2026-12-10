@@ -19,6 +19,8 @@ class StartRequest:
     host_origin: str
     #: The request's `Origin` header: the frame's own origin when a browser sends it.
     origin: str | None
+    #: The voice the visitor chose; None for the agent's default.
+    voice: str | None = None
 
 
 @dataclass(frozen=True)
@@ -37,6 +39,10 @@ class SiteNotAllowed(Refused):
         self.reason = reason
 
 
+class VoiceNotAllowed(Refused):
+    pass
+
+
 class ServicePaused(Refused):
     pass
 
@@ -49,9 +55,10 @@ class LimitReached(Refused):
 
 
 class Ledger(Protocol):
-    def reserve(self, session_id: str, amount: Decimal, now: datetime) -> bool:
-        """Charges the global monthly counter and writes a reserved session record in one
-        transaction; False, with nothing charged, if the charge would pass the cap."""
+    def reserve(self, session_id: str, amount: Decimal, now: datetime, voice: str | None) -> bool:
+        """Charges the global monthly counter and writes a reserved session record, with the
+        chosen voice, in one transaction; False, with nothing charged, if the charge would
+        pass the cap."""
         ...
 
 
@@ -87,6 +94,7 @@ class SessionStarter:
         ledger: Ledger,
         kill_switch: KillSwitch,
         signer: UrlSigner,
+        voices: Iterable[str],
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
         new_session_id: Callable[[], str] = _new_session_id,
     ) -> None:
@@ -96,6 +104,7 @@ class SessionStarter:
         self._ledger = ledger
         self._kill_switch = kill_switch
         self._signer = signer
+        self._voices = frozenset(voices)
         self._now = now
         self._new_session_id = new_session_id
 
@@ -118,6 +127,8 @@ class SessionStarter:
 
     def start(self, request: StartRequest) -> StartedSession:
         self.site(request)
+        if request.voice is not None and request.voice not in self._voices:
+            raise VoiceNotAllowed(request.voice)
         if self._kill_switch.is_on():
             raise ServicePaused()
         session_id = self._new_session_id()
@@ -125,6 +136,6 @@ class SessionStarter:
         # until the session record exists.
         url = self._signer.presign(session_id)
         now = self._now()
-        if not self._ledger.reserve(session_id, self._chunk_usd, now):
+        if not self._ledger.reserve(session_id, self._chunk_usd, now, request.voice):
             raise LimitReached("global_month", next_period_start(now))
         return StartedSession(session_id=session_id, url=url)

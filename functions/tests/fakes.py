@@ -14,6 +14,7 @@ SITE = Site(
     agents=frozenset({"guide"}),
 )
 CHUNK = Decimal("0.05")
+VOICES = frozenset({"matthew", "lupe"})
 
 
 @dataclass
@@ -23,12 +24,14 @@ class FakeLedger:
     cap: Decimal = Decimal(3)
     spent: Decimal = Decimal(0)
     reserved: dict[str, Decimal] = field(default_factory=dict)
+    voices: dict[str, str | None] = field(default_factory=dict)
 
-    def reserve(self, session_id: str, amount: Decimal, now: datetime) -> bool:
+    def reserve(self, session_id: str, amount: Decimal, now: datetime, voice: str | None) -> bool:
         if self.spent + amount > self.cap:
             return False
         self.spent += amount
         self.reserved[session_id] = amount
+        self.voices[session_id] = voice
         return True
 
 
@@ -63,6 +66,7 @@ class Services:
             ledger=self.ledger,
             kill_switch=self.kill_switch,
             signer=self.signer,
+            voices=VOICES,
             now=lambda: NOW,
             new_session_id=lambda: "session-0000000000000000000000000001",
         )

@@ -8,6 +8,8 @@ export interface SessionRequest {
   readonly agent: string;
   /** The host page's origin, which the site registry must list for the site key. */
   readonly hostOrigin: string;
+  /** A voice ID from `protocol/voices.json`; the agent's default speaks without one. */
+  readonly voice?: string;
 }
 
 const limits = {
@@ -99,7 +101,10 @@ export async function requestSession(
  * agent and passes the page's `?scenario=` through, so `frame.html?scenario=limit_reached`
  * shows that scenario.
  */
-export function sessionUrlRequester(hostOrigin: string | undefined): () => Promise<string> {
+export function sessionUrlRequester(
+  hostOrigin: string | undefined,
+  voice: () => string,
+): () => Promise<string> {
   if (import.meta.env.DEV) {
     return () => {
       const url = new URL(import.meta.env.VITE_AGENT_URL ?? 'ws://127.0.0.1:8081/ws');
@@ -111,5 +116,5 @@ export function sessionUrlRequester(hostOrigin: string | undefined): () => Promi
     };
   }
   const request = sessionRequestFrom(window.location.search, hostOrigin);
-  return () => requestSession(request);
+  return () => requestSession(request && { ...request, voice: voice() });
 }

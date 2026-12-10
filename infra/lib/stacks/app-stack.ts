@@ -54,6 +54,7 @@ export class AppStack extends Stack {
       functionsDirectory,
       limits: props.sessionApi,
       sites: props.sites,
+      voices: props.agent.voices.voices,
       widgetOrigin: environmentConfig.widgetOrigin,
       ledgerTable: props.ledgerTable,
       globalMonthlyCapUsd: environmentConfig.globalMonthlyCapUsd,
