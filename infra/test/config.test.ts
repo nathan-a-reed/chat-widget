@@ -13,6 +13,10 @@ describe('loadConfig', () => {
     expect(loadConfig({ WIDGET_DIRECTORY: '/tmp/widget' }).widgetDirectory).toBe('/tmp/widget');
   });
 
+  it('rejects an alarm address that is not an email address', () => {
+    expect(() => loadConfig({ ALARM_EMAIL: 'alarms' })).toThrow(/email address/);
+  });
+
   it('rejects an account ID that is not 12 digits', () => {
     expect(() => loadConfig({ PROD_ACCOUNT_ID: '1234' })).toThrow(/12-digit/);
   });

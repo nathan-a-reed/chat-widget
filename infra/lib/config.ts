@@ -64,6 +64,11 @@ export interface ChatWidgetConfig {
   readonly environments: Readonly<Record<EnvironmentName, EnvironmentConfig>>;
   readonly agent: AgentConfig;
   readonly sessionApi: SessionApiConfig;
+  /**
+   * Address that receives the environment's alarms, from `ALARM_EMAIL` rather than source.
+   * Every stage requires it.
+   */
+  readonly alarmEmail?: string;
   /** Foundation SSM parameter that holds the ID of the account's hosted zone. */
   readonly zoneIdParameter: string;
   /** The widget build (`widget/dist`) that hosting uploads. */
@@ -97,7 +102,7 @@ function readAccountId(variables: Variables, name: string): string | undefined {
 
 /**
  * Reads account IDs from environment variables, which keep them out of source;
- * CI provides them from GitHub environment variables. `WIDGET_DIRECTORY` overrides
+ * CI provides them, and `ALARM_EMAIL`, from GitHub environment variables. `WIDGET_DIRECTORY` overrides
  * where the widget build is read from.
  */
 export function loadConfig(variables: Variables): ChatWidgetConfig {
@@ -107,6 +112,11 @@ export function loadConfig(variables: Variables): ChatWidgetConfig {
     if (accountId) {
       accounts[name] = accountId;
     }
+  }
+
+  const alarmEmail = variables.ALARM_EMAIL?.trim();
+  if (alarmEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(alarmEmail)) {
+    throw new Error('ALARM_EMAIL must be an email address.');
   }
 
   let widgetDirectory = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../widget/dist');
@@ -152,6 +162,7 @@ export function loadConfig(variables: Variables): ChatWidgetConfig {
     sessionApi: { rateLimit: 5, burstLimit: 10 },
     zoneIdParameter: '/foundation/dns/zone-id',
     widgetDirectory,
+    ...(alarmEmail ? { alarmEmail } : {}),
   };
 }
 

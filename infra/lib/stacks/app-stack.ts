@@ -4,6 +4,7 @@ import type { ITable } from 'aws-cdk-lib/aws-dynamodb';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 import type { AgentConfig, EnvironmentConfig, SessionApiConfig } from '../config.ts';
+import { AlarmTopic } from '../constructs/alarm-topic.ts';
 import { SessionApi } from '../constructs/session-api.ts';
 import { VoiceAgentRuntime } from '../constructs/voice-agent-runtime.ts';
 import { WidgetHosting } from '../constructs/widget-hosting.ts';
@@ -18,6 +19,7 @@ export interface AppStackProps extends StackProps {
   readonly sessionApi: SessionApiConfig;
   readonly sites: readonly SiteConfig[];
   readonly ledgerTable: ITable;
+  readonly alarmEmail: string;
   readonly zoneIdParameter: string;
   readonly widgetDirectory: string;
 }
@@ -32,6 +34,8 @@ export class AppStack extends Stack {
   public readonly voiceAgent: VoiceAgentRuntime;
   public readonly sessionApi: SessionApi;
   public readonly hosting: WidgetHosting;
+  /** Destination for every alarm and budget notification. */
+  public readonly alarms: AlarmTopic;
 
   constructor(scope: Construct, id: string, props: AppStackProps) {
     super(scope, id, props);
@@ -40,6 +44,8 @@ export class AppStack extends Stack {
       description: 'Set to "on" to pause the chat widget for everyone; "off" otherwise',
       stringValue: 'off',
     });
+
+    this.alarms = new AlarmTopic(this, 'Alarms', { email: props.alarmEmail });
 
     this.voiceAgent = new VoiceAgentRuntime(this, 'VoiceAgent', {
       repositoryRoot,

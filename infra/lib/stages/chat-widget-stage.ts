@@ -20,6 +20,9 @@ export class ChatWidgetStage extends Stage {
     const { environment, config } = props;
     const tags = stackTags(config, environment);
     const environmentConfig = config.environments[environment];
+    if (!config.alarmEmail) {
+      throw new Error('ALARM_EMAIL must be set to synthesize an environment.');
+    }
 
     this.data = new DataStack(this, 'Data', {
       stackName: stackName(environment, 'Data'),
@@ -35,6 +38,7 @@ export class ChatWidgetStage extends Stage {
       sessionApi: config.sessionApi,
       sites: sites[environment],
       ledgerTable: this.data.ledgerTable,
+      alarmEmail: config.alarmEmail,
       zoneIdParameter: config.zoneIdParameter,
       widgetDirectory: config.widgetDirectory,
     });
