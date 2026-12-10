@@ -3,7 +3,8 @@ import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['cdk.out/', 'coverage/'] },
+  // lib/functions/ holds CloudFront Functions, which use the CloudFront JavaScript runtime.
+  { ignores: ['cdk.out/', 'coverage/', 'lib/functions/'] },
   eslint.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,

@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { RetentionDays } from 'aws-cdk-lib/aws-logs';
 
 export type EnvironmentName = 'test' | 'prod';
@@ -11,6 +13,8 @@ export interface EnvironmentConfig {
   /** Origin the widget is served from; the frame calls the Session API from it. */
   readonly widgetOrigin: string;
   readonly logRetention: RetentionDays;
+  /** Send `X-Robots-Tag: noindex` on every response. */
+  readonly noindex: boolean;
 }
 
 /** Limits on `POST /api/session` across all callers, before any check or charge. */
@@ -57,6 +61,10 @@ export interface ChatWidgetConfig {
   readonly environments: Readonly<Record<EnvironmentName, EnvironmentConfig>>;
   readonly agent: AgentConfig;
   readonly sessionApi: SessionApiConfig;
+  /** Foundation SSM parameter that holds the ID of the account's hosted zone. */
+  readonly zoneIdParameter: string;
+  /** The widget build (`widget/dist`) that hosting uploads. */
+  readonly widgetDirectory: string;
 }
 
 export const accountIdVariables: Readonly<Record<EnvironmentName, string>> = {
@@ -86,7 +94,8 @@ function readAccountId(variables: Variables, name: string): string | undefined {
 
 /**
  * Reads account IDs from environment variables, which keep them out of source;
- * CI provides them from GitHub environment variables.
+ * CI provides them from GitHub environment variables. `WIDGET_DIRECTORY` overrides
+ * where the widget build is read from.
  */
 export function loadConfig(variables: Variables): ChatWidgetConfig {
   const accounts: Partial<Record<EnvironmentName, string>> = {};
@@ -95,6 +104,12 @@ export function loadConfig(variables: Variables): ChatWidgetConfig {
     if (accountId) {
       accounts[name] = accountId;
     }
+  }
+
+  let widgetDirectory = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../widget/dist');
+  const configuredWidgetDirectory = variables.WIDGET_DIRECTORY?.trim();
+  if (configuredWidgetDirectory) {
+    widgetDirectory = configuredWidgetDirectory;
   }
 
   return {
@@ -108,12 +123,14 @@ export function loadConfig(variables: Variables): ChatWidgetConfig {
         globalMonthlyCapUsd: 3,
         widgetOrigin: 'https://chat.test.nathanreed.dev',
         logRetention: RetentionDays.ONE_MONTH,
+        noindex: true,
       },
       prod: {
         retainData: true,
         globalMonthlyCapUsd: 25,
         widgetOrigin: 'https://chat.nathanreed.dev',
         logRetention: RetentionDays.THREE_MONTHS,
+        noindex: false,
       },
     },
     agent: {
@@ -129,6 +146,8 @@ export function loadConfig(variables: Variables): ChatWidgetConfig {
     // A visitor starts one session per conversation, so a handful a second is generous; the
     // ledger's caps bound cost, and this bounds how fast a script can try.
     sessionApi: { rateLimit: 5, burstLimit: 10 },
+    zoneIdParameter: '/foundation/dns/zone-id',
+    widgetDirectory,
   };
 }
 
