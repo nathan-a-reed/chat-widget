@@ -118,7 +118,7 @@ Synthesis needs an account ID per environment and an address for alarms; the exa
 
 ## Deployment
 
-`Deploy test` (`.github/workflows/deploy-test.yml`) deploys both stacks to test on every merge to `main`, through the deployment role from `aws-foundation` over OIDC. It runs on an arm64 runner, so the agent image builds natively for AgentCore Runtime. It needs `AWS_ACCOUNT_ID`, `AWS_DEPLOY_ROLE_ARN` and `ALARM_EMAIL` in the `test` GitHub environment. Alarms go to an SNS topic the app stack owns, with `ALARM_EMAIL` subscribed; AWS emails that address once to confirm the subscription, and nothing is delivered until it is confirmed.
+`Deploy test` (`.github/workflows/deploy-test.yml`) deploys both stacks to test on every merge to `main`, through the deployment role from `aws-foundation` over OIDC. It runs on an arm64 runner, so the agent image builds natively for AgentCore Runtime. It needs the variables `AWS_ACCOUNT_ID` and `AWS_DEPLOY_ROLE_ARN` and the secret `ALARM_EMAIL` in the `test` GitHub environment; the address is a secret only so that Actions logs mask it. Alarms go to an SNS topic the app stack owns, with `ALARM_EMAIL` subscribed; AWS emails that address once to confirm the subscription, and nothing is delivered until it is confirmed.
 
 After the deploy, `scripts/smoke-test.sh` checks the loader, the frame's `frame-ancestors` for a known and an unknown site key, `X-Robots-Tag`, and that the Session API refuses a foreign origin. It starts no conversation, so it spends nothing:
 

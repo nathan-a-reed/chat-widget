@@ -133,7 +133,7 @@ Rules:
 ## Configuration and secrets
 
 - `widget/.env.example` documents local variables: `VITE_AGENT_URL`, the agent `npm run dev` talks to. Copy it to `widget/.env.local`. Never commit `.env` files.
-- Synthesis reads `TEST_ACCOUNT_ID`, `PROD_ACCOUNT_ID` and `ALARM_EMAIL`. CI uses example values; deploys read `ALARM_EMAIL` from the GitHub environment.
+- Synthesis reads `TEST_ACCOUNT_ID`, `PROD_ACCOUNT_ID` and `ALARM_EMAIL`. CI uses example values; deploys read `ALARM_EMAIL` from a GitHub environment secret.
 - The agent reads its configuration from environment variables set by the app stack (`infra/lib/constructs/voice-agent-runtime.ts`); `agent/src/chat_agent/config.py` lists them and their defaults. None are secrets. Caps, the model, and prices are in `infra/lib/config.ts`; the prices are placeholders until CHAT-18.
 
 ## Pull requests
