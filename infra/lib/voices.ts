@@ -5,11 +5,16 @@ export interface VoiceOptions {
   /** Used when the visitor has not chosen a voice. */
   readonly defaultVoice: string;
   readonly voices: readonly string[];
+  /** Primary language subtags of the voices' locales, such as `en`. */
+  readonly languages: readonly string[];
 }
 
 interface VoiceFile {
   readonly defaultVoice?: unknown;
-  readonly languages?: readonly { readonly voices?: readonly { readonly id?: unknown }[] }[];
+  readonly languages?: readonly {
+    readonly locales?: readonly unknown[];
+    readonly voices?: readonly { readonly id?: unknown }[];
+  }[];
 }
 
 /** Reads and checks the voice list, so a broken file fails synthesis instead of a deploy. */
@@ -28,5 +33,10 @@ export function loadVoices(
   if (typeof defaultVoice !== 'string' || !voices.includes(defaultVoice)) {
     throw new Error('protocol/voices.json must name one of its voices as defaultVoice.');
   }
-  return { defaultVoice, voices };
+  const locales = (parsed.languages ?? []).flatMap((language) => language.locales ?? []);
+  if (!locales.every((locale): locale is string => typeof locale === 'string' && locale !== '')) {
+    throw new Error('protocol/voices.json must give each language its locales.');
+  }
+  const languages = [...new Set(locales.map((locale) => locale.split('-')[0] ?? locale))];
+  return { defaultVoice, voices, languages };
 }

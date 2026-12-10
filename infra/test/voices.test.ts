@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { unfilteredLanguages } from '../lib/constructs/voice-agent-runtime.ts';
 import { loadVoices } from '../lib/voices.ts';
 
 const fixture = (name: string) => new URL(`fixtures/voices/${name}.json`, import.meta.url);
@@ -10,6 +11,14 @@ describe('loadVoices', () => {
     expect(voices).toContain(defaultVoice);
     expect(voices).toContain('lupe');
     expect(new Set(voices).size).toBe(voices.length);
+  });
+
+  it('offers only languages the guardrail filters', () => {
+    expect(unfilteredLanguages(loadVoices().languages)).toEqual([]);
+  });
+
+  it('names an offered language the guardrail would not filter', () => {
+    expect(unfilteredLanguages(['en', 'de', 'es', 'hi'])).toEqual(['de', 'hi']);
   });
 
   it('rejects a default that is not one of the voices', () => {
