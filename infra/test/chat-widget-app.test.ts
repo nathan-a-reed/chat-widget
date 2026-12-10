@@ -9,10 +9,16 @@ describe('addChatWidget', () => {
       createTestApp(),
       loadConfig({
         TEST_ACCOUNT_ID: exampleVariables.TEST_ACCOUNT_ID,
+        ALARM_EMAIL: exampleVariables.ALARM_EMAIL,
         WIDGET_DIRECTORY: exampleVariables.WIDGET_DIRECTORY,
       }),
     );
     expect(Object.keys(stages)).toEqual(['test']);
+  });
+
+  it('refuses to synthesize an environment without an alarm address', () => {
+    const variables = { ...exampleVariables, ALARM_EMAIL: '' };
+    expect(() => addChatWidget(createTestApp(), loadConfig(variables))).toThrow(/ALARM_EMAIL/);
   });
 
   it('protects the prod data stack from deletion and leaves test unprotected', () => {

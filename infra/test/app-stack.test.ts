@@ -127,4 +127,43 @@ describe('AppStack', () => {
       config.agent.maxConversationSeconds,
     );
   });
+
+  it('sends alarms to the configured address over an encrypted, TLS-only topic', () => {
+    const template = appTemplate('prod');
+
+    template.hasResourceProperties('AWS::SNS::Subscription', {
+      Protocol: 'email',
+      Endpoint: exampleVariables.ALARM_EMAIL,
+    });
+    template.hasResourceProperties('AWS::SNS::Topic', {
+      KmsMasterKeyId: Match.objectLike({
+        'Fn::GetAtt': [Match.stringLikeRegexp('^AlarmsKey'), 'Arn'],
+      }),
+    });
+    template.hasResourceProperties('AWS::SNS::TopicPolicy', {
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Effect: 'Deny',
+            Condition: { Bool: { 'aws:SecureTransport': 'false' } },
+          }),
+        ]),
+      },
+    });
+  });
+
+  it('lets CloudWatch in this account use the alarm key, so alarms can publish', () => {
+    appTemplate('prod').hasResourceProperties('AWS::KMS::Key', {
+      Description: 'Encrypts chat widget alarm notifications',
+      KeyPolicy: {
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Principal: { Service: 'cloudwatch.amazonaws.com' },
+            Action: ['kms:Decrypt', 'kms:GenerateDataKey*'],
+            Condition: { StringEquals: { 'aws:SourceAccount': exampleVariables.PROD_ACCOUNT_ID } },
+          }),
+        ]),
+      },
+    });
+  });
 });

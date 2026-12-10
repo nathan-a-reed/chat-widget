@@ -111,14 +111,14 @@ cd infra && npm run format:check && npm run lint && npm run typecheck && npm tes
 ```
 
 ```bash
-cd infra && TEST_ACCOUNT_ID=444455556666 PROD_ACCOUNT_ID=777788889999 npm run synth
+cd infra && TEST_ACCOUNT_ID=444455556666 PROD_ACCOUNT_ID=777788889999 ALARM_EMAIL=alarms@example.com npm run synth
 ```
 
-Synthesis needs an account ID per environment; the example values above are enough to check templates and cdk-nag. It packages the widget build, so run `npm run build` in `widget/` first, or set `WIDGET_DIRECTORY` to another build. It also bundles the Lambda functions with uv, which installs their `arm64` wheels without Docker, so uv must be on the PATH. `npm test` skips bundling and uses a small fixture in place of the widget build.
+Synthesis needs an account ID per environment and an address for alarms; the example values above are enough to check templates and cdk-nag. It packages the widget build, so run `npm run build` in `widget/` first, or set `WIDGET_DIRECTORY` to another build. It also bundles the Lambda functions with uv, which installs their `arm64` wheels without Docker, so uv must be on the PATH. `npm test` skips bundling and uses a small fixture in place of the widget build.
 
 ## Deployment
 
-`Deploy test` (`.github/workflows/deploy-test.yml`) deploys both stacks to test on every merge to `main`, through the deployment role from `aws-foundation` over OIDC. It runs on an arm64 runner, so the agent image builds natively for AgentCore Runtime. It needs `AWS_ACCOUNT_ID` and `AWS_DEPLOY_ROLE_ARN` in the `test` GitHub environment.
+`Deploy test` (`.github/workflows/deploy-test.yml`) deploys both stacks to test on every merge to `main`, through the deployment role from `aws-foundation` over OIDC. It runs on an arm64 runner, so the agent image builds natively for AgentCore Runtime. It needs `AWS_ACCOUNT_ID`, `AWS_DEPLOY_ROLE_ARN` and `ALARM_EMAIL` in the `test` GitHub environment. Alarms go to an SNS topic the app stack owns, with `ALARM_EMAIL` subscribed; AWS emails that address once to confirm the subscription, and nothing is delivered until it is confirmed.
 
 After the deploy, `scripts/smoke-test.sh` checks the loader, the frame's `frame-ancestors` for a known and an unknown site key, `X-Robots-Tag`, and that the Session API refuses a foreign origin. It starts no conversation, so it spends nothing:
 

@@ -63,7 +63,7 @@ Each project installs and runs on its own. Format, lint, type check, and tests m
 | `cd infra && npm ci` | Install the CDK app |
 | `cd infra && npm run format:check && npm run lint && npm run typecheck` | Prettier, ESLint, TypeScript |
 | `cd infra && npm test` | CDK assertion tests and cdk-nag |
-| `cd infra && npm run synth` | `cdk synth` of every stage; needs `TEST_ACCOUNT_ID` or `PROD_ACCOUNT_ID`, a built `widget/dist` (or `WIDGET_DIRECTORY`), and uv to bundle the functions |
+| `cd infra && npm run synth` | `cdk synth` of every stage; needs `TEST_ACCOUNT_ID` or `PROD_ACCOUNT_ID`, `ALARM_EMAIL`, a built `widget/dist` (or `WIDGET_DIRECTORY`), and uv to bundle the functions |
 | `scripts/smoke-test.sh <widget origin> <site key> <site origin> [noindex]` | Post-deploy checks of a deployed widget; starts no conversation |
 
 ## Architecture
@@ -133,7 +133,7 @@ Rules:
 ## Configuration and secrets
 
 - `widget/.env.example` documents local variables: `VITE_AGENT_URL`, the agent `npm run dev` talks to. Copy it to `widget/.env.local`. Never commit `.env` files.
-- Synthesis reads `TEST_ACCOUNT_ID` and `PROD_ACCOUNT_ID`. CI uses example values.
+- Synthesis reads `TEST_ACCOUNT_ID`, `PROD_ACCOUNT_ID` and `ALARM_EMAIL`. CI uses example values; deploys read `ALARM_EMAIL` from the GitHub environment.
 - The agent reads its configuration from environment variables set by the app stack (`infra/lib/constructs/voice-agent-runtime.ts`); `agent/src/chat_agent/config.py` lists them and their defaults. None are secrets. Caps, the model, and prices are in `infra/lib/config.ts`; the prices are placeholders until CHAT-18.
 
 ## Pull requests

@@ -10,6 +10,7 @@ export const exampleAccounts = {
 export const exampleVariables = {
   TEST_ACCOUNT_ID: exampleAccounts.test,
   PROD_ACCOUNT_ID: exampleAccounts.prod,
+  ALARM_EMAIL: 'alarms@example.com',
   WIDGET_DIRECTORY: new URL('./fixtures/widget', import.meta.url).pathname,
 };
 
