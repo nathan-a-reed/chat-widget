@@ -16,6 +16,11 @@ export interface Messages {
   readonly limits: Readonly<Record<Limit, string>>;
   readonly limitResets: (time: string) => string;
   readonly failures: Readonly<Record<Failure, string>>;
+  readonly voice: {
+    readonly label: string;
+    readonly styles: Readonly<Record<'feminine' | 'masculine', string>>;
+    readonly polyglot: string;
+  };
   readonly actions: {
     readonly start: string;
     readonly cancel: string;
@@ -70,6 +75,11 @@ export const en: Messages = {
     connection_lost: 'The connection was lost. Start again.',
     site_not_allowed: 'Voice chat is not set up for this site.',
     unexpected_message: tryLater,
+  },
+  voice: {
+    label: 'Voice',
+    styles: { feminine: 'feminine', masculine: 'masculine' },
+    polyglot: 'multilingual',
   },
   actions: {
     start: 'Start conversation',

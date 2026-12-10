@@ -73,3 +73,7 @@ Connect to `ws://127.0.0.1:8081/ws`. Add `?scenario=<name>` to choose behavior:
 | `session_unavailable` | Answers `start` with the `session_unavailable` error |
 
 Tests start it in-process with `startMockAgent` from `widget/mock-agent/server.ts`.
+
+## Voices
+
+[`voices.json`](voices.json) lists the voices a visitor may choose, grouped by language, and the default. The widget's voice picker reads it at build time, and the infra app passes its voice IDs to the Session API and the agent. The frame sends the choice as `voice` in `POST /api/session`, which refuses a voice not in the list and saves it on the session record; the agent speaks with it from `promptStart`. Adding a voice means adding it here and deploying.

@@ -3,8 +3,9 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
 
 class ConfigError(Exception):
@@ -37,6 +38,8 @@ class SessionApiConfig:
     #: The widget's own origin: the frame calls the Session API from it.
     widget_origin: str
     sites: tuple[Site, ...]
+    #: Voice IDs a visitor may choose, from `protocol/voices.json`.
+    voices: frozenset[str]
 
 
 def _required(variables: Mapping[str, str], name: str) -> str:
@@ -68,6 +71,18 @@ def _sites(variables: Mapping[str, str]) -> tuple[Site, ...]:
     return sites
 
 
+def _voices(variables: Mapping[str, str]) -> frozenset[str]:
+    try:
+        voices = TypeAdapter(list[Annotated[str, Field(min_length=1)]]).validate_json(
+            _required(variables, "VOICES")
+        )
+    except ValidationError as error:
+        raise ConfigError(f"VOICES is not a list of voice IDs: {error}") from error
+    if not voices:
+        raise ConfigError("VOICES must list at least one voice.")
+    return frozenset(voices)
+
+
 def load_config(variables: Mapping[str, str]) -> SessionApiConfig:
     return SessionApiConfig(
         region=_required(variables, "AWS_REGION"),
@@ -78,4 +93,5 @@ def load_config(variables: Mapping[str, str]) -> SessionApiConfig:
         agent_runtime_arn=_required(variables, "AGENT_RUNTIME_ARN"),
         widget_origin=_required(variables, "WIDGET_ORIGIN"),
         sites=_sites(variables),
+        voices=_voices(variables),
     )

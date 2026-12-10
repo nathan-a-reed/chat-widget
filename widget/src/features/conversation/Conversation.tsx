@@ -1,5 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { Messages } from '../../i18n/messages.ts';
+import type { VoicePreference } from '../voice/voice-preference.ts';
+import { VoicePicker } from '../voice/VoicePicker.tsx';
 import type { ConversationSession } from './conversation-session.ts';
 import type { ConversationState } from './conversation-state.ts';
 import styles from './Conversation.module.css';
@@ -7,10 +9,12 @@ import styles from './Conversation.module.css';
 interface ConversationProps {
   readonly session: ConversationSession;
   readonly messages: Messages;
+  /** Offers a choice of voice between conversations; absent, the agent's default speaks. */
+  readonly voice?: VoicePreference;
 }
 
 /** The conversation: what is happening now, and the one action that fits. */
-export function Conversation({ session, messages }: ConversationProps) {
+export function Conversation({ session, messages, voice }: ConversationProps) {
   const state = useSyncExternalStore(session.subscribe, session.getState);
 
   useEffect(
@@ -33,9 +37,15 @@ export function Conversation({ session, messages }: ConversationProps) {
         <span className={styles.indicator} aria-hidden="true" />
         {describe(state, messages)}
       </p>
+      {voice && canChooseVoice(state) && <VoicePicker preference={voice} messages={messages} />}
       <Action state={state} messages={messages} onStart={start} onEnd={end} />
     </div>
   );
+}
+
+/** The voice is fixed once a conversation starts, so it is chosen only between them. */
+function canChooseVoice(state: ConversationState): boolean {
+  return !['requesting-mic', 'connecting', 'live'].includes(state.status);
 }
 
 interface ActionProps {

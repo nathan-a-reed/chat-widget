@@ -1,9 +1,10 @@
 """`POST /api/session`: the widget frame asks for a conversation and gets a single-use URL.
 
-Request body: `{"siteKey": str, "agent": str, "hostOrigin": str}`.
+Request body: `{"siteKey": str, "agent": str, "hostOrigin": str, "voice"?: str}`, where
+`voice` is a voice ID from `protocol/voices.json`.
 Responses are JSON. Success is 200 with `{"url": str}`. Refusals carry `error`:
 
-- 400 `bad_request`: the body is not a valid request.
+- 400 `bad_request`: the body is not a valid request, or names a voice that is not offered.
 - 403 `site_not_allowed`: unknown site key, or an origin or agent the site does not allow.
 - 429 `limit_reached`, with `limit` and `resetsAt`: a usage limit refused the first charge.
 - 503 `service_paused`: the kill switch is on.
@@ -31,6 +32,7 @@ from start_session.service import (
     SessionStarter,
     SiteNotAllowed,
     StartRequest,
+    VoiceNotAllowed,
 )
 
 logger = Logger(service="session-api")
@@ -45,6 +47,7 @@ class SessionRequestBody(BaseModel):
     site_key: str = Field(alias="siteKey", min_length=1, max_length=MAX_FIELD_LENGTH)
     agent: str = Field(min_length=1, max_length=MAX_FIELD_LENGTH)
     host_origin: str = Field(alias="hostOrigin", min_length=1, max_length=MAX_FIELD_LENGTH)
+    voice: str | None = Field(default=None, min_length=1, max_length=MAX_FIELD_LENGTH)
 
 
 def _json(status: HTTPStatus, body: dict[str, Any]) -> Response[dict[str, Any]]:
@@ -71,6 +74,7 @@ def create_app(starter: SessionStarter) -> APIGatewayHttpResolver:
             agent=body.agent,
             host_origin=body.host_origin,
             origin=app.current_event.headers.get("origin"),
+            voice=body.voice,
         )
         try:
             session = starter.start(request)
@@ -79,6 +83,9 @@ def create_app(starter: SessionStarter) -> APIGatewayHttpResolver:
                 "session_refused", extra={"reason": "site_not_allowed", "check": refusal.reason}
             )
             return _json(HTTPStatus.FORBIDDEN, {"error": "site_not_allowed"})
+        except VoiceNotAllowed:
+            logger.info("session_refused", extra={"reason": "bad_request", "check": "voice"})
+            return _json(HTTPStatus.BAD_REQUEST, {"error": "bad_request"})
         except ServicePaused:
             logger.info("session_refused", extra={"reason": "service_paused"})
             return _json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "service_paused"})
@@ -127,6 +134,7 @@ def _app() -> APIGatewayHttpResolver:
             config.kill_switch_parameter,
         ),
         signer=RuntimeUrlSigner(credentials, config.region, config.agent_runtime_arn),
+        voices=config.voices,
     )
     return create_app(starter)
 

@@ -89,6 +89,23 @@ class TestLedgerRules:
             2027, 1, 1, tzinfo=UTC
         )
 
+    @pytest.mark.parametrize(
+        ("attributes", "voice_id"),
+        [({}, None), ({"voiceId": {"S": "lupe"}}, "lupe")],
+        ids=["default voice", "chosen voice"],
+    )
+    async def test_claims_a_session_with_its_chosen_voice(
+        self, attributes: dict[str, Any], voice_id: str | None
+    ) -> None:
+        class Client:
+            def update_item(self, **_: Any) -> dict[str, Any]:
+                item = {"chargedUsd": {"N": "0.05"}, "chargePeriod": {"S": "2026-12"}}
+                return {"Attributes": {**item, **attributes}}
+
+        ledger = DynamoDbLedger(cast(Any, Client()), "ledger", monthly_cap=Decimal(25))
+        session = await ledger.claim("session-1")
+        assert session == Session("session-1", Decimal("0.05"), "2026-12", voice_id)
+
     async def test_refuses_a_charge_larger_than_the_cap_without_calling_dynamodb(self) -> None:
         ledger = DynamoDbLedger(cast(Any, None), "ledger", monthly_cap=Decimal("0.04"))
         now = datetime(2026, 12, 8, tzinfo=UTC)
@@ -123,3 +140,16 @@ class TestConfig:
         variables = {**REQUIRED_VARIABLES, "TOKEN_PRICES_USD_PER_MILLION": '{"inputSpeech": 3}'}
         with pytest.raises(ConfigError, match="outputSpeech"):
             load_config(variables)
+
+    def test_offers_the_default_voice_when_no_list_is_set(self) -> None:
+        config = load_config({**REQUIRED_VARIABLES, "VOICE_ID": "tiffany"})
+        assert config.voices == frozenset({"tiffany"})
+
+    def test_reads_the_voices_a_visitor_may_choose(self) -> None:
+        config = load_config({**REQUIRED_VARIABLES, "VOICES": '["lupe", "carlos"]'})
+        assert config.voices == frozenset({"lupe", "carlos", "matthew"})
+
+    @pytest.mark.parametrize("voices", ["lupe", '"lupe"', '[""]'])
+    def test_rejects_an_invalid_voice_list(self, voices: str) -> None:
+        with pytest.raises(ConfigError, match="VOICES"):
+            load_config({**REQUIRED_VARIABLES, "VOICES": voices})

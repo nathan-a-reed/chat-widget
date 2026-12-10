@@ -11,7 +11,8 @@ from chat_agent.meter import TokenPrices
 DEFAULT_SYSTEM_PROMPT = (
     "You are Nathan's assistant, a voice agent on Nathan Reed's portfolio site. "
     "You are not Nathan; never claim to be him. Keep answers short and conversational. "
-    "If you do not know something about Nathan, say so."
+    "If you do not know something about Nathan, say so. "
+    "Answer in the language the visitor speaks."
 )
 
 
@@ -20,6 +21,9 @@ class AgentConfig:
     region: str
     model_id: str
     voice_id: str
+    """The voice when the visitor chose none, or one that is not offered."""
+    voices: frozenset[str]
+    """Voice IDs a visitor may choose, from ``protocol/voices.json``."""
     system_prompt: str
     max_duration_seconds: int
     idle_seconds: int
@@ -36,6 +40,10 @@ class AgentConfig:
     def chunk_usd(self) -> Decimal:
         """One minute of conversation, charged ahead of use."""
         return self.usd_per_minute
+
+    def voice_for(self, chosen: str | None) -> str:
+        """The Session API checks the visitor's choice; this keeps a bad record harmless."""
+        return chosen if chosen in self.voices else self.voice_id
 
 
 class ConfigError(ValueError):
@@ -89,11 +97,28 @@ def _token_prices(raw: str) -> TokenPrices:
     return TokenPrices(*values)
 
 
+def _voices(variables: Mapping[str, str], default: str) -> frozenset[str]:
+    raw = variables.get("VOICES", "").strip()
+    if not raw:
+        return frozenset({default})
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError as error:
+        raise ConfigError("VOICES must be JSON") from error
+    if not isinstance(parsed, list) or not all(
+        isinstance(voice, str) and voice for voice in parsed
+    ):
+        raise ConfigError("VOICES must be a JSON list of voice IDs")
+    return frozenset(parsed) | {default}
+
+
 def load_config(variables: Mapping[str, str]) -> AgentConfig:
+    voice_id = variables.get("VOICE_ID", "matthew")
     return AgentConfig(
         region=variables.get("AWS_REGION", "us-east-1"),
         model_id=variables.get("MODEL_ID", "amazon.nova-2-5-sonic"),
-        voice_id=variables.get("VOICE_ID", "matthew"),
+        voice_id=voice_id,
+        voices=_voices(variables, voice_id),
         system_prompt=variables.get("SYSTEM_PROMPT") or DEFAULT_SYSTEM_PROMPT,
         max_duration_seconds=_positive_int(variables, "MAX_DURATION_SECONDS", 600),
         idle_seconds=_positive_int(variables, "IDLE_SECONDS", 60),

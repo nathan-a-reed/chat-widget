@@ -134,6 +134,8 @@ export class VoiceAgentRuntime extends Construct {
       },
       environmentVariables: {
         MODEL_ID: agent.modelId,
+        VOICE_ID: agent.voices.defaultVoice,
+        VOICES: JSON.stringify(agent.voices.voices),
         MAX_DURATION_SECONDS: String(agent.maxConversationSeconds),
         IDLE_SECONDS: String(agent.idleSeconds),
         LEDGER_TABLE: props.ledgerTable.tableName,

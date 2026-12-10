@@ -1,6 +1,7 @@
 import base64
 import logging
 from decimal import Decimal
+from typing import Any
 
 import pytest
 from fakes import (
@@ -242,3 +243,21 @@ async def test_settles_without_a_message_when_the_visitor_disconnects() -> None:
     # Charged by time until a usage report arrives: 12 seconds at $0.05 a minute.
     assert harness.ledger.used == Decimal("0.01")
     assert harness.ledger.refund == Decimal("0.04")
+
+
+def prompt_voice(sent: list[dict[str, Any]]) -> str:
+    starts = [event["event"]["promptStart"] for event in sent if "promptStart" in event["event"]]
+    return str(starts[0]["audioOutputConfiguration"]["voiceId"])
+
+
+@pytest.mark.parametrize(
+    ("chosen", "spoken"),
+    [("lupe", "lupe"), (None, "matthew"), ("someone", "matthew")],
+    ids=["chosen voice", "no choice", "voice not offered"],
+)
+async def test_speaks_with_the_voice_the_visitor_chose(chosen: str | None, spoken: str) -> None:
+    harness = await start_conversation(ledger=FakeLedger(voice_id=chosen))
+
+    assert prompt_voice(harness.model.sent) == spoken
+    harness.socket.client_sends({"type": "end"})
+    await harness.finished()

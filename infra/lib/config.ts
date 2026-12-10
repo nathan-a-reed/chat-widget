@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RetentionDays } from 'aws-cdk-lib/aws-logs';
+import { loadVoices, type VoiceOptions } from './voices.ts';
 
 export type EnvironmentName = 'test' | 'prod';
 
@@ -44,6 +45,8 @@ export interface AgentConfig {
   readonly tokenPrices: TokenPrices;
   readonly maxConversationSeconds: number;
   readonly idleSeconds: number;
+  /** Voices a visitor may choose, and the one used otherwise. */
+  readonly voices: VoiceOptions;
 }
 
 export interface ChatWidgetConfig {
@@ -142,6 +145,7 @@ export function loadConfig(variables: Variables): ChatWidgetConfig {
       tokenPrices: { inputSpeech: 3, outputSpeech: 12, inputText: 3, outputText: 12 },
       maxConversationSeconds: 600,
       idleSeconds: 60,
+      voices: loadVoices(),
     },
     // A visitor starts one session per conversation, so a handful a second is generous; the
     // ledger's caps bound cost, and this bounds how fast a script can try.

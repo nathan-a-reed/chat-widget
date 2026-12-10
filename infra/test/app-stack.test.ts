@@ -96,6 +96,20 @@ describe('AppStack', () => {
     expect(runtimeVariables(appTemplate(environment)).GLOBAL_MONTHLY_CAP_USD).toBe(cap);
   });
 
+  it('gives the agent and the Session API the same voices, with the agent holding the default', () => {
+    const template = appTemplate('prod');
+    const voices = JSON.stringify(config.agent.voices.voices);
+
+    expect(runtimeVariables(template)).toMatchObject({
+      VOICE_ID: config.agent.voices.defaultVoice,
+      VOICES: voices,
+    });
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Handler: 'start_session.handler.lambda_handler',
+      Environment: { Variables: Match.objectLike({ VOICES: voices }) },
+    });
+  });
+
   it('applies a published guardrail version rather than the draft', () => {
     const variables = runtimeVariables(appTemplate('prod'));
 

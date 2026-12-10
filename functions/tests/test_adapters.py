@@ -29,7 +29,14 @@ def dynamodb() -> Any:
 
 
 class TestDynamoDbLedger:
-    def test_charges_the_counter_and_reserves_the_session_in_one_transaction(self) -> None:
+    @pytest.mark.parametrize(
+        ("voice", "voice_attribute"),
+        [(None, {}), ("lupe", {"voiceId": {"S": "lupe"}})],
+        ids=["default voice", "chosen voice"],
+    )
+    def test_charges_the_counter_and_reserves_the_session_in_one_transaction(
+        self, voice: str | None, voice_attribute: dict[str, dict[str, str]]
+    ) -> None:
         client = dynamodb()
         ledger = DynamoDbLedger(client, "Ledger", Decimal(3))
         with Stubber(client) as stubber:
@@ -66,6 +73,7 @@ class TestDynamoDbLedger:
                                     "chargedUsd": {"N": "0.05"},
                                     "chargePeriod": {"S": "2026-12"},
                                     "expiresAt": {"N": EXPIRES_AT},
+                                    **voice_attribute,
                                 },
                                 "ConditionExpression": "attribute_not_exists(pk)",
                             }
@@ -74,7 +82,7 @@ class TestDynamoDbLedger:
                 },
             )
 
-            assert ledger.reserve(SESSION_ID, Decimal("0.05"), NOW) is True
+            assert ledger.reserve(SESSION_ID, Decimal("0.05"), NOW, voice) is True
 
     def test_returns_false_when_the_cap_refuses_the_charge(self) -> None:
         client = dynamodb()
@@ -90,7 +98,7 @@ class TestDynamoDbLedger:
 
             assert (
                 DynamoDbLedger(client, "Ledger", Decimal(3)).reserve(
-                    SESSION_ID, Decimal("0.05"), NOW
+                    SESSION_ID, Decimal("0.05"), NOW, None
                 )
                 is False
             )
@@ -108,7 +116,7 @@ class TestDynamoDbLedger:
 
             with pytest.raises(ClientError):
                 DynamoDbLedger(client, "Ledger", Decimal(3)).reserve(
-                    SESSION_ID, Decimal("0.05"), NOW
+                    SESSION_ID, Decimal("0.05"), NOW, None
                 )
 
     def test_refuses_a_chunk_larger_than_the_cap_without_calling_dynamodb(self) -> None:
@@ -116,7 +124,7 @@ class TestDynamoDbLedger:
         with Stubber(client):
             assert (
                 DynamoDbLedger(client, "Ledger", Decimal("0.01")).reserve(
-                    SESSION_ID, Decimal("0.05"), NOW
+                    SESSION_ID, Decimal("0.05"), NOW, None
                 )
                 is False
             )

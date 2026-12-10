@@ -226,7 +226,8 @@ class Conversation:
 
     async def _send_setup_events(self, model: ModelStream) -> None:
         await model.send(sonic_events.session_start())
-        await model.send(sonic_events.prompt_start(self._prompt_name, self._config.voice_id))
+        voice_id = self._config.voice_for(self._session.voice_id if self._session else None)
+        await model.send(sonic_events.prompt_start(self._prompt_name, voice_id))
         for event in sonic_events.system_prompt_events(
             self._prompt_name, str(uuid.uuid4()), self._config.system_prompt
         ):

@@ -45,6 +45,32 @@ def test_returns_a_signed_url_for_a_reserved_session() -> None:
     assert services.ledger.reserved == {"session-0000000000000000000000000001": Decimal("0.05")}
 
 
+def test_saves_the_chosen_voice_on_the_reserved_session() -> None:
+    services = Services()
+
+    status, _ = call(services, event(body={**VALID_BODY, "voice": "lupe"}))
+
+    assert status == 200
+    assert services.ledger.voices == {"session-0000000000000000000000000001": "lupe"}
+
+
+def test_leaves_the_voice_to_the_agent_when_none_is_chosen() -> None:
+    services = Services()
+
+    call(services, event(body=VALID_BODY))
+
+    assert services.ledger.voices == {"session-0000000000000000000000000001": None}
+
+
+def test_refuses_a_voice_that_is_not_offered_without_charging() -> None:
+    services = Services()
+
+    status, response = call(services, event(body={**VALID_BODY, "voice": "someone"}))
+
+    assert (status, response) == (400, {"error": "bad_request"})
+    assert services.ledger.reserved == {}
+
+
 def test_does_not_let_the_response_be_cached() -> None:
     response = create_app(Services().starter()).resolve(event(), LambdaContext())
 
