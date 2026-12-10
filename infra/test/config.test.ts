@@ -8,6 +8,11 @@ describe('loadConfig', () => {
     });
   });
 
+  it('reads the widget build from widget/dist unless WIDGET_DIRECTORY is set', () => {
+    expect(loadConfig({}).widgetDirectory).toMatch(/\/widget\/dist$/);
+    expect(loadConfig({ WIDGET_DIRECTORY: '/tmp/widget' }).widgetDirectory).toBe('/tmp/widget');
+  });
+
   it('rejects an account ID that is not 12 digits', () => {
     expect(() => loadConfig({ PROD_ACCOUNT_ID: '1234' })).toThrow(/12-digit/);
   });

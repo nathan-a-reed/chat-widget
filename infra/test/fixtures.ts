@@ -6,10 +6,11 @@ export const exampleAccounts = {
   prod: '777788889999',
 };
 
-/** Every variable the app reads, with example values. */
+/** Every variable the app reads, with example values and a small fixture in place of the widget build. */
 export const exampleVariables = {
   TEST_ACCOUNT_ID: exampleAccounts.test,
   PROD_ACCOUNT_ID: exampleAccounts.prod,
+  WIDGET_DIRECTORY: new URL('./fixtures/widget', import.meta.url).pathname,
 };
 
 const cdkJson = JSON.parse(readFileSync(new URL('../cdk.json', import.meta.url), 'utf8')) as {

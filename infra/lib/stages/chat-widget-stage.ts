@@ -35,6 +35,8 @@ export class ChatWidgetStage extends Stage {
       sessionApi: config.sessionApi,
       sites: sites[environment],
       ledgerTable: this.data.ledgerTable,
+      zoneIdParameter: config.zoneIdParameter,
+      widgetDirectory: config.widgetDirectory,
     });
   }
 }

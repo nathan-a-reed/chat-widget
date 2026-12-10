@@ -28,7 +28,7 @@ flowchart LR
 | `ChatWidget-<Stage>-Data` | Ledger and transcript tables, KMS key, config bucket. Retained and termination-protected in prod. |
 | `ChatWidget-<Stage>-App` | Widget hosting, Session API, agent runtime, dashboard and alarms, kill switch |
 
-The app stack holds the agent runtime with its image, role and guardrail, the kill switch parameter, and the Session API: an API Gateway HTTP API with a throttled stage in front of the `start_session` Lambda function. Until widget hosting (CHAT-23) routes `/api/*` to it through CloudFront, the API is reachable only at its own endpoint, a stack output. Widget hosting and the dashboard and alarms arrive with their stories.
+The app stack holds the agent runtime with its image, role and guardrail, the kill switch parameter, and the Session API: an API Gateway HTTP API with a throttled stage in front of the `start_session` Lambda function. It also holds widget hosting: a private bucket behind CloudFront on `chat.nathanreed.dev` (`chat.test.nathanreed.dev` in test), which serves the widget under `/v1/` and routes `/api/*` to the Session API. Host pages load `/v1/loader.js`. A CloudFront Function sets the frame's Content-Security-Policy, with a `frame-ancestors` for the site key in the frame's URL. The dashboard and alarms arrive with their story.
 
 Sites that may embed the widget are listed per environment in `infra/lib/sites.ts`; adding a site means adding an entry there. Site keys name the environment and the site: `pk_test_<site>` in test, `pk_live_<site>` in prod.
 
@@ -63,7 +63,7 @@ cd widget && npm ci && npm run dev
 cd widget && npm run mock-agent
 ```
 
-The frame is served at `http://localhost:5173/frame.html` and, in development, talks to the mock agent on `ws://127.0.0.1:8081/ws`, which needs no AWS access. Add `?scenario=<name>` to the frame's URL to try another scenario, such as `frame.html?scenario=limit_reached`; [`protocol/README.md`](protocol/README.md) lists them. To use another agent URL, copy `widget/.env.example` to `widget/.env.local` and change `VITE_AGENT_URL`. Outside development the frame asks the Session API at `/api/session` on its own origin for each conversation; that route is served once the widget is hosted (CHAT-23).
+The frame is served at `http://localhost:5173/frame.html` and, in development, talks to the mock agent on `ws://127.0.0.1:8081/ws`, which needs no AWS access. Add `?scenario=<name>` to the frame's URL to try another scenario, such as `frame.html?scenario=limit_reached`; [`protocol/README.md`](protocol/README.md) lists them. To use another agent URL, copy `widget/.env.example` to `widget/.env.local` and change `VITE_AGENT_URL`. Outside development the frame asks the Session API at `/api/session` on its own origin for each conversation.
 
 To try the loader, open `http://127.0.0.1:5173/demo.html`: a stand-in host page that loads the loader from `localhost`, so the page and the frame have different origins, as on a real site. A site embeds the built `dist/loader.js`:
 
@@ -114,7 +114,7 @@ cd infra && npm run format:check && npm run lint && npm run typecheck && npm tes
 cd infra && TEST_ACCOUNT_ID=444455556666 PROD_ACCOUNT_ID=777788889999 npm run synth
 ```
 
-Synthesis needs an account ID per environment; the example values above are enough to check templates and cdk-nag. It also bundles the Lambda functions with uv, which installs their `arm64` wheels without Docker, so uv must be on the PATH. `npm test` skips bundling.
+Synthesis needs an account ID per environment; the example values above are enough to check templates and cdk-nag. It packages the widget build, so run `npm run build` in `widget/` first, or set `WIDGET_DIRECTORY` to another build. It also bundles the Lambda functions with uv, which installs their `arm64` wheels without Docker, so uv must be on the PATH. `npm test` skips bundling and uses a small fixture in place of the widget build.
 
 ## Deployment
 

@@ -92,7 +92,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: infra/package-lock.json
+          cache-dependency-path: |
+            infra/package-lock.json
+            widget/package-lock.json
       # Synthesis bundles the Lambda functions with uv.
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
@@ -103,4 +105,9 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      # Synthesis packages the built widget, so the widget is built first.
+      - run: npm ci
+        working-directory: widget
+      - run: npm run build
+        working-directory: widget
       - run: npm run synth

@@ -6,6 +6,7 @@ import type { Construct } from 'constructs';
 import type { AgentConfig, EnvironmentConfig, SessionApiConfig } from '../config.ts';
 import { SessionApi } from '../constructs/session-api.ts';
 import { VoiceAgentRuntime } from '../constructs/voice-agent-runtime.ts';
+import { WidgetHosting } from '../constructs/widget-hosting.ts';
 import type { SiteConfig } from '../sites.ts';
 
 const repositoryRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -17,6 +18,8 @@ export interface AppStackProps extends StackProps {
   readonly sessionApi: SessionApiConfig;
   readonly sites: readonly SiteConfig[];
   readonly ledgerTable: ITable;
+  readonly zoneIdParameter: string;
+  readonly widgetDirectory: string;
 }
 
 /**
@@ -28,6 +31,7 @@ export class AppStack extends Stack {
   public readonly killSwitch: StringParameter;
   public readonly voiceAgent: VoiceAgentRuntime;
   public readonly sessionApi: SessionApi;
+  public readonly hosting: WidgetHosting;
 
   constructor(scope: Construct, id: string, props: AppStackProps) {
     super(scope, id, props);
@@ -59,6 +63,15 @@ export class AppStack extends Stack {
       logRetention: environmentConfig.logRetention,
       // Logs are kept with the data in prod, so a replaced stack does not lose them.
       removalPolicy: environmentConfig.retainData ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+    });
+
+    this.hosting = new WidgetHosting(this, 'Hosting', {
+      widgetDirectory: props.widgetDirectory,
+      widgetOrigin: environmentConfig.widgetOrigin,
+      zoneIdParameter: props.zoneIdParameter,
+      sites: props.sites,
+      sessionApi: this.sessionApi.api,
+      noindex: environmentConfig.noindex,
     });
   }
 }
