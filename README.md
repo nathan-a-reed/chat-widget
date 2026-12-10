@@ -118,7 +118,15 @@ Synthesis needs an account ID per environment; the example values above are enou
 
 ## Deployment
 
-Not set up yet. Deploys to test on merge to `main` and to prod by manual dispatch, through GitHub Actions with OIDC, arrive with CHAT-10.
+`Deploy test` (`.github/workflows/deploy-test.yml`) deploys both stacks to test on every merge to `main`, through the deployment role from `aws-foundation` over OIDC. It runs on an arm64 runner, so the agent image builds natively for AgentCore Runtime. It needs `AWS_ACCOUNT_ID` and `AWS_DEPLOY_ROLE_ARN` in the `test` GitHub environment.
+
+After the deploy, `scripts/smoke-test.sh` checks the loader, the frame's `frame-ancestors` for a known and an unknown site key, `X-Robots-Tag`, and that the Session API refuses a foreign origin. It starts no conversation, so it spends nothing:
+
+```bash
+scripts/smoke-test.sh https://chat.test.nathanreed.dev pk_test_portfolio https://test.nathanreed.dev noindex
+```
+
+Prod deploys by manual dispatch from `main` arrive with CHAT-19.
 
 ## Expected cost
 

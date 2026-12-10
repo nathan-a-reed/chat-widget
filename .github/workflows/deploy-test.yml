@@ -1,0 +1,68 @@
+name: Deploy test
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  WIDGET_ORIGIN: https://chat.test.nathanreed.dev
+
+jobs:
+  deploy:
+    name: Deploy test
+    # AgentCore Runtime runs arm64 images, so the agent image is built natively on an arm64 runner.
+    runs-on: ubuntu-24.04-arm
+    environment: test
+    concurrency:
+      group: deploy-test
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # OIDC token for the deployment role
+    env:
+      # Only the test account ID is set, so the app contains only the test stage.
+      TEST_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            infra/package-lock.json
+            widget/package-lock.json
+      # Synthesis bundles the Lambda functions with uv.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          working-directory: functions
+          enable-cache: true
+      - run: npm ci
+        working-directory: widget
+      - run: npm run build
+        working-directory: widget
+      - run: npm ci
+        working-directory: infra
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+      # Uploads the widget, then invalidates the cached loader and frame.
+      - run: npx cdk deploy 'Test/*' --require-approval never
+        working-directory: infra
+
+  verify:
+    name: Verify test
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Smoke check
+        run: scripts/smoke-test.sh "$WIDGET_ORIGIN" pk_test_portfolio https://test.nathanreed.dev noindex

@@ -40,7 +40,7 @@ Issue types: Epic, Story, Task, Bug, Subtask
 - Infrastructure: AWS CDK in TypeScript, strict mode, with cdk-nag
 - Quality: ESLint (`typescript-eslint` strict type-checked, `jsx-a11y` strict), Prettier, Ruff, mypy strict
 - Testing: Vitest, pytest, CDK assertions
-- CI: GitHub Actions on pull requests. Deploys arrive with CHAT-10.
+- CI/CD: GitHub Actions. CI on pull requests; `Deploy test` on push to `main` through OIDC, then `scripts/smoke-test.sh`. Prod deploys arrive with CHAT-19.
 
 ## Commands
 
@@ -64,6 +64,7 @@ Each project installs and runs on its own. Format, lint, type check, and tests m
 | `cd infra && npm run format:check && npm run lint && npm run typecheck` | Prettier, ESLint, TypeScript |
 | `cd infra && npm test` | CDK assertion tests and cdk-nag |
 | `cd infra && npm run synth` | `cdk synth` of every stage; needs `TEST_ACCOUNT_ID` or `PROD_ACCOUNT_ID`, a built `widget/dist` (or `WIDGET_DIRECTORY`), and uv to bundle the functions |
+| `scripts/smoke-test.sh <widget origin> <site key> <site origin> [noindex]` | Post-deploy checks of a deployed widget; starts no conversation |
 
 ## Architecture
 
