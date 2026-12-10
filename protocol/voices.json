@@ -42,8 +42,8 @@
       ]
     },
     {
-      "name": "English (India) and Hindi",
-      "locales": ["en-IN", "hi-IN"],
+      "name": "English (India)",
+      "locales": ["en-IN"],
       "voices": [
         {
           "id": "kiara",
@@ -74,38 +74,6 @@
       ]
     },
     {
-      "name": "Italian",
-      "locales": ["it-IT"],
-      "voices": [
-        {
-          "id": "beatrice",
-          "name": "Beatrice",
-          "style": "feminine"
-        },
-        {
-          "id": "lorenzo",
-          "name": "Lorenzo",
-          "style": "masculine"
-        }
-      ]
-    },
-    {
-      "name": "German",
-      "locales": ["de-DE"],
-      "voices": [
-        {
-          "id": "tina",
-          "name": "Tina",
-          "style": "feminine"
-        },
-        {
-          "id": "lennart",
-          "name": "Lennart",
-          "style": "masculine"
-        }
-      ]
-    },
-    {
       "name": "Spanish (US)",
       "locales": ["es-US"],
       "voices": [
@@ -117,22 +85,6 @@
         {
           "id": "carlos",
           "name": "Carlos",
-          "style": "masculine"
-        }
-      ]
-    },
-    {
-      "name": "Portuguese (Brazil)",
-      "locales": ["pt-BR"],
-      "voices": [
-        {
-          "id": "carolina",
-          "name": "Carolina",
-          "style": "feminine"
-        },
-        {
-          "id": "leo",
-          "name": "Leo",
           "style": "masculine"
         }
       ]
