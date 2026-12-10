@@ -134,7 +134,7 @@ export function loadConfig(variables: Variables): ChatWidgetConfig {
       },
     },
     agent: {
-      modelId: 'amazon.nova-2-sonic-v1:0',
+      modelId: 'amazon.nova-2-5-sonic',
       // TODO(CHAT-18): replace with measured cost per minute and prices from the Bedrock pricing page.
       // Placeholders: the design's upper planning estimate per minute, and its third-party speech
       // prices, with text charged at the speech rates so the ledger overcounts rather than undercounts.

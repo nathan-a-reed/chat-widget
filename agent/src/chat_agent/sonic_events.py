@@ -1,7 +1,7 @@
 """Input events for the Nova Sonic bidirectional stream.
 
 Event shapes follow AWS's Nova 2 Sonic samples (aws-samples/amazon-nova-samples,
-speech-to-speech/amazon-nova-2-sonic). Nova 2.5 Sonic uses the same API.
+speech-to-speech/amazon-nova-2-sonic), which Nova 2.5 Sonic accepts unchanged.
 """
 
 from typing import Any
