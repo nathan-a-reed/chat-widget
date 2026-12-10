@@ -5,7 +5,13 @@ import { createTestApp, exampleVariables } from './fixtures.ts';
 
 describe('addChatWidget', () => {
   it('adds no stage for an environment without an account ID', () => {
-    const stages = addChatWidget(createTestApp(), loadConfig({ TEST_ACCOUNT_ID: '444455556666' }));
+    const stages = addChatWidget(
+      createTestApp(),
+      loadConfig({
+        TEST_ACCOUNT_ID: exampleVariables.TEST_ACCOUNT_ID,
+        WIDGET_DIRECTORY: exampleVariables.WIDGET_DIRECTORY,
+      }),
+    );
     expect(Object.keys(stages)).toEqual(['test']);
   });
 
