@@ -60,6 +60,8 @@ Each project installs and runs on its own. Format, lint, type check, and tests m
 | `cd agent && uv run pytest` | Agent tests |
 | `cd functions && uv sync --locked` | Install the Lambda functions and their development tools |
 | `cd functions && uv run ruff format --check && uv run ruff check && uv run mypy && uv run pytest` | Format, lint, type check, and test the functions |
+| `cd ledger && uv sync --locked` | Install the shared ledger package and its development tools |
+| `cd ledger && uv run ruff format --check && uv run ruff check && uv run mypy && uv run pytest` | Format, lint, type check, and test the ledger package |
 | `cd infra && npm ci` | Install the CDK app |
 | `cd infra && npm run format:check && npm run lint && npm run typecheck` | Prettier, ESLint, TypeScript |
 | `cd infra && npm test` | CDK assertion tests and cdk-nag |
@@ -81,6 +83,7 @@ widget/src/i18n/    Every string the frame and the loader show, by locale
 widget/mock-agent/  Local agent that speaks the protocol, for development and tests
 agent/              AgentCore Runtime container (Python)
 functions/          Session API Lambda (Python): start_session handler, service, adapters
+ledger/             Usage ledger items and requests (Python), shared by functions/ and agent/
 agent/src/chat_agent/  main (app and adapters), conversation (session lifecycle), translator, model_stream, meter, ledger, controls, config
 protocol/           JSON Schema for the WebSocket messages, shared examples, protocol notes
 infra/              CDK app: bin/app.ts, lib/config.ts, lib/stages, lib/stacks, lib/constructs, test
@@ -100,11 +103,11 @@ Rules:
 - The agent reads the schema from `protocol/` beside `agent/`, so its container image must keep that layout. `agent/Dockerfile` builds from the repository root, and the root `.dockerignore` lists the only files it copies.
 - Sites that may use the widget are listed per environment in `infra/lib/sites.ts` and passed to the Session API as `SITES` and to the frame's CloudFront Function (`infra/lib/functions/frame-response.js`) as its `frame-ancestors` lookup. Keys are `pk_test_<site>` and `pk_live_<site>`.
 - The widget is served under `/v1/`: `widgetPathPrefix` in `infra/lib/constructs/widget-hosting.ts` and `base` in `widget/vite.config.ts` must match. The frame's CSP is set by its CloudFront Function, not a response headers policy; a new host the frame connects to goes in `framePolicy` there.
-- Lambda functions are bundled by `infra/lib/constructs/python-function-code.ts` with uv, not Docker or the alpha Python construct. Tests skip bundling.
+- Lambda functions are bundled by `infra/lib/constructs/python-function-code.ts` with uv, not Docker or the alpha Python construct. A uv project a function depends on by path, such as `ledger/`, must be passed to it as a local package, or bundling fails. Tests skip bundling.
 - The Session API (`POST /api/session`) is called by the frame from the widget's own origin, so it checks the `Origin` header against the widget origin and the body's `hostOrigin` against the site's allowed origins. `functions/src/start_session/handler.py` documents the request and responses; `widget/src/frame/session-url.ts` is the other side. Change them together.
-- The Session API writes the ledger items the agent reads (`agent/src/chat_agent/ledger.py`); the two copies of the counter update stay identical until CHAT-11 extracts a shared ledger.
+- The Session API and the agent build every ledger request with the `usage_ledger` package in `ledger/`, a path dependency of both, and run it with their own DynamoDB client. A change to the ledger's items goes there, not into either adapter.
 - `conversation.py` depends only on protocols (`ModelStream`, `Ledger`, `KillSwitch`, `ContentFilter`, `Clock`); AWS clients are built in `main.py`. Tests replace them with the fakes in `agent/tests/fakes.py`.
-- AgentCore uses L1 constructs (`CfnRuntime`) wrapped in `VoiceAgentRuntime`, not the alpha module. The image builds from the repository root with `agent/Dockerfile`; a file the image needs must also be listed in the root `.dockerignore`, which CDK applies when it copies the build context.
+- AgentCore uses L1 constructs (`CfnRuntime`) wrapped in `VoiceAgentRuntime`, not the alpha module. The image builds from the repository root with `agent/Dockerfile`; a file the image needs must also be listed in the root `.dockerignore`, which CDK applies when it copies the build context. The image includes `ledger/` for the shared package.
 - The kill switch is a Parameter Store parameter in the app stack; any value other than `on` leaves the widget running.
 - The agent claims the session record the Session API reserves (`session#<runtime session id>`, status `reserved`), charges the ledger in chunks ahead of use, and refunds the unused part when the conversation ends. The kill switch and the guardrail fail open; a failed ledger charge ends the conversation.
 - `ConversationSession` creates the conversation's audio synchronously in the Start click, before any `await`, because iOS only starts audio created during a user gesture. Keep it that way.
@@ -117,13 +120,13 @@ Rules:
 
 ## Conventions
 
-- Commit scopes: `widget`, `agent`, `functions`, `protocol`, `infra`, `ci`, `docs`
+- Commit scopes: `widget`, `agent`, `functions`, `ledger`, `protocol`, `infra`, `ci`, `docs`
 - Follow these examples: `infra/lib/config.ts` for typed configuration, `infra/test/chat-widget-app.test.ts` for stack assertions, `widget/mock-agent/server.test.ts` for tests against the mock agent, `widget/src/features/conversation/Conversation.test.tsx` for component tests
 - Avoid: `fromLookup` methods, hardcoded physical names, alpha CDK modules, logging transcript text
 
 ## Testing
 
-- Location and naming: `widget/src/**/*.test.ts(x)`, `widget/mock-agent/*.test.ts`, `agent/tests/**/test_*.py`, `functions/tests/test_*.py` (events in `functions/tests/fixtures/events/`), `infra/test/**/*.test.ts`
+- Location and naming: `widget/src/**/*.test.ts(x)`, `widget/mock-agent/*.test.ts`, `agent/tests/**/test_*.py`, `functions/tests/test_*.py` (events in `functions/tests/fixtures/events/`), `ledger/tests/test_*.py`, `infra/test/**/*.test.ts`
 - Contract: both sides run every example in `protocol/examples.json` through their validator; widget tests that need an agent start `startMockAgent` in-process on port 0
 - Widget tests run in Node; component tests opt into jsdom with `// @vitest-environment jsdom` and use the `ws` client, since jsdom's WebSocket fails under Vitest. `FakeAudio` stands in for the browser audio
 - Requirements: as defined in `docs/standards/engineering.md` and `docs/standards/frontend.md`
@@ -138,7 +141,7 @@ Rules:
 
 ## Pull requests
 
-- Required CI checks: `PR hygiene / PR hygiene`, `CI / Widget`, `CI / Agent`, `CI / Functions`, `CI / Infrastructure`
+- Required CI checks: `PR hygiene / PR hygiene`, `CI / Widget`, `CI / Agent`, `CI / Functions`, `CI / Ledger`, `CI / Infrastructure`
 - Merge strategy: squash merge
 
 ## Confluence page map

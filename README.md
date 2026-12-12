@@ -37,6 +37,7 @@ widget/             Loader script and conversation frame (React, Vite)
 widget/mock-agent/  Local agent that speaks the protocol
 agent/              AgentCore Runtime container (Python)
 functions/          Session API Lambda (Python)
+ledger/             Usage ledger items, shared by the Session API and the agent (Python)
 protocol/           WebSocket message schema and shared examples
 infra/              CDK app
 docs/adr/           Architecture decision records
@@ -80,7 +81,11 @@ cd agent && uv sync --locked
 cd functions && uv sync --locked
 ```
 
-The agent needs AWS: Nova Sonic, the ledger table, the kill-switch parameter, and the guardrail, named by the environment variables in `agent/src/chat_agent/config.py`. Its tests use fakes instead. The image builds from the repository root, because it includes the protocol schema:
+```bash
+cd ledger && uv sync --locked
+```
+
+The agent needs AWS: Nova Sonic, the ledger table, the kill-switch parameter, and the guardrail, named by the environment variables in `agent/src/chat_agent/config.py`. Its tests use fakes instead. The image builds from the repository root, because it includes the protocol schema and the shared ledger package:
 
 ```bash
 docker build --platform linux/arm64 -f agent/Dockerfile .
@@ -92,7 +97,7 @@ cd infra && npm ci
 
 ## Testing
 
-Each project runs its checks on its own; CI runs the same commands on every pull request as `CI / Widget`, `CI / Agent`, `CI / Functions`, and `CI / Infrastructure`.
+Each project runs its checks on its own; CI runs the same commands on every pull request as `CI / Widget`, `CI / Agent`, `CI / Functions`, `CI / Ledger`, and `CI / Infrastructure`.
 
 ```bash
 cd widget && npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run check:size
@@ -104,6 +109,10 @@ cd agent && uv run ruff format --check && uv run ruff check && uv run mypy && uv
 
 ```bash
 cd functions && uv run ruff format --check && uv run ruff check && uv run mypy && uv run pytest
+```
+
+```bash
+cd ledger && uv run ruff format --check && uv run ruff check && uv run mypy && uv run pytest
 ```
 
 ```bash

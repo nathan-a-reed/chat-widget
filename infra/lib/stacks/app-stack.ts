@@ -12,6 +12,10 @@ import type { SiteConfig } from '../sites.ts';
 
 const repositoryRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const functionsDirectory = fileURLToPath(new URL('../../../functions/', import.meta.url));
+const ledgerPackage = {
+  directory: fileURLToPath(new URL('../../../ledger/', import.meta.url)),
+  packageName: 'usage_ledger',
+};
 
 export interface AppStackProps extends StackProps {
   readonly environmentConfig: EnvironmentConfig;
@@ -58,6 +62,7 @@ export class AppStack extends Stack {
     const { environmentConfig } = props;
     this.sessionApi = new SessionApi(this, 'SessionApi', {
       functionsDirectory,
+      localPackages: [ledgerPackage],
       limits: props.sessionApi,
       sites: props.sites,
       voices: props.agent.voices.voices,

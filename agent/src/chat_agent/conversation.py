@@ -21,10 +21,12 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any, Protocol
 
+import usage_ledger
+
 from chat_agent import protocol, sonic_events
 from chat_agent.config import AgentConfig
 from chat_agent.controls import ContentFilter, KillSwitch
-from chat_agent.ledger import Ledger, Session, next_period_start, refund_amount
+from chat_agent.ledger import Ledger, Session, refund_amount
 from chat_agent.meter import Meter
 from chat_agent.model_stream import ModelStream
 from chat_agent.protocol import EndReason, ErrorCode, ProtocolError, ServerMessage
@@ -365,7 +367,7 @@ class Conversation:
             if charged is None:
                 self._limit_refused_at = now
                 await self._socket.send(
-                    protocol.limit_reached("global_month", next_period_start(utc_now))
+                    protocol.limit_reached("global_month", usage_ledger.next_period_start(utc_now))
                 )
                 return
             self._session = charged

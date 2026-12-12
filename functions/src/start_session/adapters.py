@@ -1,35 +1,28 @@
 """AWS adapters for the Session API: the usage ledger, the kill switch and URL signing."""
 
-from datetime import UTC, datetime
+from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 from urllib.parse import quote, urlencode, urlsplit
 
+import usage_ledger
 from aws_lambda_powertools.utilities.parameters import SSMProvider
 from botocore.auth import SigV4QueryAuth
 from botocore.awsrequest import AWSRequest
 from botocore.credentials import Credentials
 from botocore.exceptions import ClientError
 
-from start_session.service import next_period_start
-
 if TYPE_CHECKING:
     from mypy_boto3_dynamodb.client import DynamoDBClient
-    from mypy_boto3_dynamodb.type_defs import AttributeValueTypeDef, TransactWriteItemTypeDef
 
-GLOBAL_COUNTER_KEY = "global#all"
-SESSION_SORT_KEY = "session"
-#: Counters and session records outlive their month by this much, for reviewing usage.
-RETENTION_DAYS = 35
 #: The endpoint AgentCore creates with every runtime.
 RUNTIME_ENDPOINT = "DEFAULT"
 SESSION_HEADER = "X-Amzn-Bedrock-AgentCore-Runtime-Session-Id"
 
 
 class DynamoDbLedger:
-    """Writes the items `agent/src/chat_agent/ledger.py` reads: the global monthly counter
-    `global#all` / `YYYY-MM` and the session record `session#<id>` / `session`, with the
-    visitor's `voiceId` when they chose one."""
+    """Charges the global monthly counter and reserves the session record, the items described
+    in ``usage_ledger``, which the agent then claims."""
 
     def __init__(self, client: "DynamoDBClient", table_name: str, monthly_cap: Decimal) -> None:
         self._client = client
@@ -37,48 +30,12 @@ class DynamoDbLedger:
         self._monthly_cap = monthly_cap
 
     def reserve(self, session_id: str, amount: Decimal, now: datetime, voice: str | None) -> bool:
-        # DynamoDB conditions cannot add, so the counter must not exceed cap minus the charge.
-        limit = self._monthly_cap - amount
-        if limit < 0:
+        counter = usage_ledger.counter_charge(self._table, amount, self._monthly_cap, now)
+        if counter is None:
             return False
-        period = now.astimezone(UTC).strftime("%Y-%m")
-        expires_at = int(next_period_start(now).timestamp()) + RETENTION_DAYS * 86_400
-        session: dict[str, AttributeValueTypeDef] = {
-            "pk": {"S": f"session#{session_id}"},
-            "sk": {"S": SESSION_SORT_KEY},
-            "status": {"S": "reserved"},
-            "chargedUsd": {"N": str(amount)},
-            "chargePeriod": {"S": period},
-            "expiresAt": {"N": str(expires_at)},
-        }
-        if voice is not None:
-            session["voiceId"] = {"S": voice}
-        items: list[TransactWriteItemTypeDef] = [
-            {
-                "Update": {
-                    "TableName": self._table,
-                    "Key": {"pk": {"S": GLOBAL_COUNTER_KEY}, "sk": {"S": period}},
-                    "UpdateExpression": (
-                        "ADD spentUsd :amount SET expiresAt = if_not_exists(expiresAt, :expires)"
-                    ),
-                    "ConditionExpression": "attribute_not_exists(spentUsd) OR spentUsd <= :limit",
-                    "ExpressionAttributeValues": {
-                        ":amount": {"N": str(amount)},
-                        ":expires": {"N": str(expires_at)},
-                        ":limit": {"N": str(limit)},
-                    },
-                }
-            },
-            {
-                "Put": {
-                    "TableName": self._table,
-                    "Item": session,
-                    "ConditionExpression": "attribute_not_exists(pk)",
-                }
-            },
-        ]
+        session = usage_ledger.session_reservation(self._table, session_id, amount, now, voice)
         try:
-            self._client.transact_write_items(TransactItems=items)
+            self._client.transact_write_items(TransactItems=[counter, session])
         except ClientError as error:
             reasons = error.response.get("CancellationReasons", [])
             counter_refused = bool(reasons) and reasons[0].get("Code") == "ConditionalCheckFailed"

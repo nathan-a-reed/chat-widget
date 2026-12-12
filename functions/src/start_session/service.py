@@ -8,6 +8,8 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Protocol
 
+import usage_ledger
+
 from start_session.config import Site
 
 
@@ -72,13 +74,6 @@ class UrlSigner(Protocol):
         ...
 
 
-def next_period_start(now: datetime) -> datetime:
-    moment = now.astimezone(UTC)
-    if moment.month == 12:
-        return datetime(moment.year + 1, 1, 1, tzinfo=UTC)
-    return datetime(moment.year, moment.month + 1, 1, tzinfo=UTC)
-
-
 def _new_session_id() -> str:
     # AgentCore runtime session IDs must be at least 33 characters; a UUID string has 36.
     return str(uuid.uuid4())
@@ -137,5 +132,5 @@ class SessionStarter:
         url = self._signer.presign(session_id)
         now = self._now()
         if not self._ledger.reserve(session_id, self._chunk_usd, now, request.voice):
-            raise LimitReached("global_month", next_period_start(now))
+            raise LimitReached("global_month", usage_ledger.next_period_start(now))
         return StartedSession(session_id=session_id, url=url)

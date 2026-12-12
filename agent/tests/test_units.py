@@ -7,7 +7,7 @@ import pytest
 from fakes import agent_audio, usage, user_says
 
 from chat_agent.config import ConfigError, load_config
-from chat_agent.ledger import DynamoDbLedger, Session, next_period_start, refund_amount
+from chat_agent.ledger import DynamoDbLedger, Session, refund_amount
 from chat_agent.meter import Meter, TokenCounts, TokenPrices
 from chat_agent.translator import AgentAudio, Interrupted, OutputTranslator, Transcript, Usage
 
@@ -83,11 +83,6 @@ class TestLedgerRules:
 
     def test_refunds_nothing_when_usage_passed_the_charge(self) -> None:
         assert refund_amount(self.session, Decimal("0.2"), Decimal("0.05")) == Decimal(0)
-
-    def test_monthly_limits_reset_at_the_start_of_next_month_in_utc(self) -> None:
-        assert next_period_start(datetime(2026, 12, 31, 23, tzinfo=UTC)) == datetime(
-            2027, 1, 1, tzinfo=UTC
-        )
 
     @pytest.mark.parametrize(
         ("attributes", "voice_id"),
