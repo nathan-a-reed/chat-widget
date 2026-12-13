@@ -15,7 +15,7 @@ import type { IStringParameter } from 'aws-cdk-lib/aws-ssm';
 import { Construct } from 'constructs';
 import type { SessionApiConfig } from '../config.ts';
 import type { SiteConfig } from '../sites.ts';
-import { pythonFunctionCode } from './python-function-code.ts';
+import { pythonFunctionCode, type LocalPackage } from './python-function-code.ts';
 
 /** The endpoint AgentCore creates with every runtime, which the signed URLs name. */
 const runtimeEndpoint = 'DEFAULT';
@@ -23,6 +23,8 @@ const runtimeEndpoint = 'DEFAULT';
 export interface SessionApiProps {
   /** The `functions/` uv project. */
   readonly functionsDirectory: string;
+  /** The uv projects that `functions/` depends on by path, bundled with the handler. */
+  readonly localPackages: readonly LocalPackage[];
   readonly limits: SessionApiConfig;
   readonly sites: readonly SiteConfig[];
   /** Voice IDs a visitor may choose. */
@@ -55,7 +57,7 @@ export class SessionApi extends Construct {
       description: 'Session API: starts voice conversations',
       runtime: Runtime.PYTHON_3_13,
       architecture: Architecture.ARM_64,
-      code: pythonFunctionCode(props.functionsDirectory, 'start_session'),
+      code: pythonFunctionCode(props.functionsDirectory, 'start_session', props.localPackages),
       handler: 'start_session.handler.lambda_handler',
       memorySize: 256,
       timeout: Duration.seconds(10),

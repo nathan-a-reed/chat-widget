@@ -11,6 +11,10 @@ ENV UV_COMPILE_BYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     DOCKER_CONTAINER=1
 
+# The shared ledger is an editable path dependency (../ledger), so its source stays in the image.
+COPY ledger/pyproject.toml /app/ledger/
+COPY ledger/src /app/ledger/src
+
 WORKDIR /app/agent
 COPY agent/pyproject.toml agent/uv.lock agent/.python-version ./
 RUN uv sync --locked --no-dev --no-install-project

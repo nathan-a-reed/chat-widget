@@ -6,5 +6,7 @@
 !agent/uv.lock
 !agent/.python-version
 !agent/src
+!ledger/pyproject.toml
+!ledger/src
 !protocol/conversation.schema.json
 **/__pycache__
